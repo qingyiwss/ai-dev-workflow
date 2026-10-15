@@ -1,0 +1,16 @@
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Obsidian (if the repo is opened as a vault)
+.obsidian/
+
+# Local scratch
+*.local.md
+.tmp/

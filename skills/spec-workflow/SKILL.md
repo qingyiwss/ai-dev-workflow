@@ -1,19 +1,19 @@
 ---
 name: spec-workflow
-description: 通用 AI 开发工作流入口。任何非平凡的开发请求（新功能、重构、新项目、bug 修复）先由此 skill 判档 S/M/L/XL，再按对应档位流程执行。与 tdd、diagnosing-bugs、code-review skill 协同，不替代它们。
+description: 通用 AI 开发工作流入口（规模自适应 S/M/L/XL 判档）。当用户提出任何非平凡开发请求——新增功能、重构、新项目、修复 bug、加个能力、改段逻辑、做工具——先调用本 skill 判档，再按对应档位流程执行。强调：L/XL 档未经用户逐条确认禁止实现，依赖 AI 自报表暴露「AI 替用户做了哪些决定」。与测试驱动、诊断 bug、代码评审协同，不替代它们。
 ---
 
 # spec-workflow（入口判档）
 
 ## 第 0 步：冷启动检查
-进入任何项目目录先做：读 `AGENTS.md` → 扫 `docs/specs/`，发现状态非 ✅ 的 tasks.md → 向用户提议续作该任务；无进行中任务才接受新请求。
+进入任何项目目录先做：读 `AGENTS.md`（如有）→ 扫 `docs/specs/`，发现状态非 ✅ 的 tasks.md → 向用户提议续作该任务；无进行中任务才接受新请求。
 
 ## 第 1 步：判档（向用户输出一句理由；用户可显式覆盖）
 | 档 | 判定（满足其一） | 流程 |
 |---|---|---|
-| **S** | 单点修改；不新增接口/数据结构；≤30 分钟；bug 修复 | bug 类走 diagnosing-bugs；直接实现，测试/运行验证即完成，不产文档 |
-| **M** | 一个明确功能；影响 1 个模块；半天内 | 只读探索 → 对话内计划 → **用户确认** → 任务清单 → tdd 实现 → code-review |
-| **L** | 新项目/新模块/需求模糊/跨模块/数天以上 | 探索+澄清 → `docs/specs/<NNN>-<slug>/spec.md` 落盘 → **逐条确认 gate（硬，未确认禁止实现）** → plan.md → tasks.md → 逐任务实现 → code-review → 更新 spec 状态 |
+| **S** | 单点修改；不新增接口/数据结构；≤30 分钟；bug 修复 | 直接实现，测试/运行验证即完成，不产文档 |
+| **M** | 一个明确功能；影响 1 个模块；半天内 | 只读探索 → 对话内计划 → **用户确认** → 任务清单 → 实现 → 评审 |
+| **L** | 新项目/新模块/需求模糊/跨模块/数天以上 | 探索+澄清 → `docs/specs/<NNN>-<slug>/spec.md` 落盘 → **逐条确认 gate（硬，未确认禁止实现）** → plan.md → **方法调用结构（跨 ≥3 层或 ≥5 文件时，见 2.1）** → tasks.md → 逐任务实现 → 评审 → 更新 spec 状态 |
 | **XL** | 长期维护/多人/跨模块 >3（ERP、平台产品） | 先建全局层：`docs/product/prd.md` + `docs/architecture.md` + `docs/adr/` → **基座逐条 gate（硬）** → 切模块，每模块 `docs/modules/<mod>/module-spec.md` → 逐模块走 L 档；一会话只进一模块 |
 
 ## 第 1.5 步：spec 落盘后的确认协议（L/XL 档）
@@ -23,8 +23,10 @@ description: 通用 AI 开发工作流入口。任何非平凡的开发请求（
 
 ## 第 2 步：L/XL 档产物规则
 - spec.md：只写 WHAT/WHY；需求逐条可验证；正文 ≤50 行，超了拆 sub-spec
-- plan.md：只写 HOW；含决策理由；≤80 行；涉及多状态实体必附状态转换表（templates/state-machine.md）；涉及表单/列表页必附字段契约表（templates/field-contract.md）；涉及权限必附权限矩阵（templates/permission-matrix.md）
+- plan.md：只写 HOW；含决策理由；≤80 行。涉及数据模型/配置/IO、多状态实体、外部依赖时，**先答对应模板顶部的 3 个必答问题**；答不清的那一条升级为表格（`templates/field-contract.md`、`state-machine.md`、`error-path.md`）。三问能一句话答完就散文写，不强制成表——表格是升级选项，不是门槛。涉及多用户权限附权限矩阵（可选，单用户/工具类项目可省略）
+- **2.1 方法调用结构**（可选工序，按触发条件）：改动跨 ≥3 层（数据/服务/接口/前端）或涉及 ≥5 个文件、或从零建模块时，在 plan.md 之后、tasks.md 之前产出 `docs/specs/<NNN>-<slug>/call-structure.md`。四层签名（数据层 DDL → 服务层签名 → 路由层逐个出口行为 → 前端 API/类型/页面状态）+ 测试清单 + 验收判据，节点标 `★新增/◇改动`。写法与样本见 `ai-dev-workflow` skill（该 skill 已禁用自动触发，需显式引用）。单文件改动、S 档跳过此步。
 - tasks.md：每项一行动作 + 一行可 run 验收 + 依赖 + 状态（⬜🔶✅）
+- **review.md：L/XL 交付必要件**，缺失不得把 spec 置 ✅。最小结构三节：① spec 每条需求 → 实现位置 + 测试证据 ② 三问/三表逐格核对 ③ 结论（通过 / 遗留项 / 不通过）。评审不是可选仪式，是唯一会读三表的环节——跳过它，契约就没人验收
 - 文档三形态：能从代码推导的不手写（schema/OpenAPI 由生成链维护）；只手写意图、契约、语义、决策
 - 每次实现前调 drift-check；实现与受影响文档同批更新
 
@@ -32,4 +34,4 @@ description: 通用 AI 开发工作流入口。任何非平凡的开发请求（
 执行中发现影响面扩大 → 停下告知用户并升档；已写代码保留，按新档补产物，不回滚。
 
 ## 评审调用契约
-实现完成后调用 code-review skill（双轴：实现规范 + spec 逐条对齐）。若未安装：按 workflow.md 的降级自检清单执行，结论落盘到对应 spec 目录。
+实现完成后做双轴评审：① 实现规范 ② spec 逐条对齐。产物固定为 `docs/specs/<NNN>-<slug>/review.md`，缺它视为未完成。若未安装专用 code-review skill：按 workflow.md 的降级自检清单执行，结论落盘 review.md。

@@ -26,8 +26,8 @@ for f in skills/*/SKILL.md; do echo "$f: $(wc -l < "$f")"; done   # 每个 ≤60
 wc -l AGENTS.md.snippet                                          # ≤10
 
 # 安装后自检：复制到技能目录，确认 templates/ 与 workflow.md 随包可用
-cp -r skills/spec-workflow skills/drift-check ~/.claude/skills/
-ls ~/.claude/skills/spec-workflow/templates/                     # 应列出 9 个模板
+cp -r skills/spec-workflow skills/drift-check skills/ai-dev-workflow ~/.claude/skills/
+ls ~/.claude/skills/spec-workflow/templates/                     # 应列出 11 个模板
 ```
 
 ## 提交 issue / PR

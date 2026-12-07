@@ -31,7 +31,7 @@
 | `drift-check/SKILL.md` | **防文档漂移**。实现前列受影响文档，实现后同批更新 | 每次实质性实现前后各一次 |
 | `ai-dev-workflow/SKILL.md` | **工序组件**。方法调用结构的四层签名写法 + 真实样本 | L 档跨 ≥3 层时显式引用（禁用自动触发） |
 
-`ai-dev-workflow/references/` 内有方法调用结构样本与历史文章，版权归原作者（见 README「来源与署名」）。
+`ai-dev-workflow/references/samples/` 内有两份方法调用结构样本（全栈切片、纯前端切片），可直接作为格式参考。
 
 ---
 

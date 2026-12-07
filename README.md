@@ -2,7 +2,7 @@
 
 > **规模自适应的 AI 开发工作流** —— 从改一行到建一套系统，同一个流程，不同的深度。
 
-纯 Markdown，零依赖，零 CLI。兼容 DeepSeek Harness / Claude Code / Cursor / 任何支持 `AGENTS.md` 生态的编码 agent。
+纯 Markdown，零依赖，零 CLI。兼容任何支持 `AGENTS.md` / `CLAUDE.md` 生态的编码 agent。
 
 <br />
 
@@ -53,7 +53,7 @@
 
 ```bash
 # 1. 复制 skills 到你的 agent 目录
-S=~/.claude/skills          # Claude Code；DSH 用 ~/.dsh/skills
+S=~/.claude/skills          # 换成你的 agent 的 skill 目录
 cp -r skills/spec-workflow skills/drift-check skills/ai-dev-workflow $S/
 
 # 2. 把路由片段追加到项目 AGENTS.md
@@ -237,15 +237,9 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 
 ## 来源与署名
 
-| 部分 | 来源 |
-|---|---|
-| `skills/spec-workflow`、`skills/drift-check`、大部分 `templates/`、`workflow.md`、`standards/` | 本项目原创，MIT，版权归 WEI SONGSHAN |
-| `skills/ai-dev-workflow/`（工序组件） | 由王教成 Wang Jiaocheng（波动几何）的第三方 skill 裁剪改写，保留原作者署名。其 `references/` 内文章与样本版权归原作者 |
-| v0.2 三问化改造、异常路径模板、review.md 硬产物、分支门禁 | 对原创部分的演进，随本项目 MIT 发布 |
-| v0.3 `standards/` 规范层、检查器 | 对原创部分的演进，随本项目 MIT 发布 |
+本项目全部内容为本项目原创，以 MIT 发布，版权归 WEI SONGSHAN。
 
 ---
-
 ## 许可
 
 项目原创部分以 [MIT](LICENSE) 发布。

@@ -13,7 +13,7 @@
 3. **spec drift 无解**：代码改了 spec 没同步，所有工具都没有原生机制
 4. **对个人开发者过重或过轻**：BMAD（34+ workflows，组织级）与 Plan Mode（无结构）之间缺中间态
 
-目标：做一个**规模自适应的、纯 Markdown 载体的、单人也撑得住大项目的 AI 开发工作流**，以 skill 包 + 模板库形态发布，兼容 DSH 与 Claude Code。
+目标：做一个**规模自适应的、纯 Markdown 载体的、单人也撑得住大项目的 AI 开发工作流**，以 skill 包 + 模板库形态发布，兼容主流编码 agent。
 
 **差异化一句话**：Scale-adaptive spec-driven workflow in pure Markdown — from bugfix to ERP, one skill pack, any agent.
 
@@ -94,7 +94,7 @@ L 档硬性 gate：spec 未经用户确认，禁止开始实现。XL 档硬性 g
 
 ### R6 兼容标准（预留开源）
 
-- skill 格式：与 Claude Code skills 目录格式一致（`SKILL.md` + frontmatter），DSH 原生可读
+- skill 格式：与 Claude Code skills 目录格式一致（`SKILL.md` + frontmatter），主流 agent 原生可读
 - 路由规则提供 `AGENTS.md.snippet`（≤10 行），粘贴即用，兼容 agents.md 开放标准生态
 - 不依赖任何特定 CLI / 命令语法；产物全部是项目内相对路径的 Markdown
 - 仓库根含 `README.md`（安装、快速开始）与 `VERSION`
@@ -114,7 +114,7 @@ L 档硬性 gate：spec 未经用户确认，禁止开始实现。XL 档硬性 g
 
 ### R9 多 Agent 扩展模式（预留，影响 tasks.md 设计）
 
-本工作流的文档读者是"人（确认）+ 单 Agent（执行）"，与纯多 Agent 流（MetaGPT/BMAD：文档是 Agent 间唯一通信渠道，必须严格模板化到机器可解析）不同。若未来启用 DSH subagent/teammate 并行执行：
+本工作流的文档读者是"人（确认）+ 单 Agent（执行）"，与纯多 Agent 流（MetaGPT/BMAD：文档是 Agent 间唯一通信渠道，必须严格模板化到机器可解析）不同。若未来启用 agent 的 subagent/teammate 并行执行：
 
 - tasks.md 每项升级为**交接契约**：状态机（⬜🔶✅）+ `blocked-by` 字段 + 一行可 run 的验收判断
 - 其余文档（spec/plan/架构层）保持薄模板，不学 MetaGPT 全量模板化
@@ -149,7 +149,7 @@ L 档硬性 gate：spec 未经用户确认，禁止开始实现。XL 档硬性 g
 2. 判档规则在 12 个混合任务样本上判定结果与人工预期一致 ≥11 个
 3. 故意制造 3 处手写文档 drift 场景，drift-check 全部检出；1 处 API 变更，验证生成物被 CI 刷新且过期即构建失败
 4. 每个 skill 正文 ≤60 行；snippet ≤10 行；模板字段与本 spec R3 一致
-5. 在 DSH 与 Claude Code 各完成一次 M 档全流程（跨工具兼容验证）
+5. 在两种不同 agent 上各完成一次 M 档全流程（跨工具兼容验证）
 6. 用本工作流开发本工作流的一个新功能（狗粮测试），全程无需用户口头补规则
 
 ## 未决事项

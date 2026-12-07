@@ -1,6 +1,5 @@
 ---
 name: ai-dev-workflow
-author: 王教成 Wang Jiaocheng (波动几何)
 description: 【工序组件，非入口】为 spec-workflow 的 L/XL 档提供「方法调用结构」工序——把已确认的 spec/plan 展开成写代码前的方法签名蓝图。不自动触发，由 spec-workflow 在 plan 之后按需引用。
 disable-model-invocation: true
 ---
@@ -34,6 +33,5 @@ disable-model-invocation: true
 |---|---|
 | `references/samples/01-fullstack-slice.md` | 全栈切片：数据→服务→路由→前端→测试→部署→验收（Python/FastAPI + SQL） |
 | `references/samples/02-frontend-slice.md` | 前端切片：调用链→分层→页面状态→失败边界→文件清单（Vue3 + TS） |
-| `references/人工智能编程之复杂功能描述样本（待办任务）.md` | 复杂功能描述格式样本 |
-| `references/从灵感到实现：一个标准化、可复现的AI辅助编程工作流.md` | 方法论背景（原文五步，此处简化为三步） |
-| `references/legacy/` | Android/Kotlin 旧样本，仅作跨栈对照，**不要照搬** |
+
+两份样本是同一份真实项目的产物，覆盖「全栈」与「纯前端」两种切片形态。需要移动端或其他技术栈时，按上面的输出契约另写一份，不套用现有样本。

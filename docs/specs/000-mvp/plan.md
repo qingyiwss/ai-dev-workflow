@@ -4,7 +4,7 @@
 
 ## 技术方案（含决策理由）
 
-- **载体：纯 Markdown skill 包 + 模板库，零代码零 CLI**。理由：DSH 与 Claude Code 共用 `~/.claude/skills/` 格式，skill 即分发单元；Spec Kit 式 CLI 管线会把"跨工具"变成"绑自己"，且违反 R6"不依赖命令语法"。
+- **载体：纯 Markdown skill 包 + 模板库，零代码零 CLI**。理由：主流编码 agent 共用 `skills/` 目录格式，skill 即分发单元；Spec Kit 式 CLI 管线会把"跨工具"变成"绑自己"，且违反 R6"不依赖命令语法"。
 - **skill 只写 2 个**（spec-workflow、drift-check）。理由：R7 指令预算——skill 数量是遵守率的分母；评审不自带实现，按 R4 复用用户已装的 code-review skill（调用契约写进 workflow.md），未装则降级为双轴自检清单。
 - **模板 9 张 = 3 类可执行表 + 6 类文档**。理由：用户实证复盘（R11）的逻辑空洞全部产自字段校验、状态流转、权限三类细节，所以这三张表（field-contract / state-machine / permission-matrix）是模板一等公民，与 spec/plan/tasks 平级；全局显示约定并入 architecture.md 模板的专节，不单开模板（防真相源分裂）。
 - **目录命名与产物路径**：产物固定 `docs/specs/<NNN>-<slug>/`（特性层）、`docs/product/` + `docs/architecture.md` + `docs/adr/`（全局层）、`docs/modules/<mod>/`（模块层）。理由：与 R3 文档树一致；编号前缀保证可排序、可引用。

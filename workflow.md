@@ -1,4 +1,4 @@
-# spec-workflow 一页流程（v0.5.1）
+# spec-workflow 一页流程（v0.6.0）
 
 > 本文件是 AI 的执行路由 + 人的速查。详细规则见 `templates/` 与 `standards/`。
 > v0.3（2026-12-07）：新增 `standards/` 规范层，补上「实现规范」这条轴的输入；提交前检查改用可运行的 `standards/lib/check.cjs`。
@@ -9,46 +9,17 @@
 
 **规范是项目资产，不是任务检查项。** 写第一行代码前建立，之后所有任务直接遵守。
 
-### 三步
-
-**第 1 步 · 技术选型**（定不了就没法选规范）
-
-| 项 | 例 |
-|---|---|
-| 语言 / 版本 | Python 3.12 / TypeScript 5 / Java 21 |
-| 框架 | FastAPI / Next.js / Spring Boot |
-| 数据库 | PostgreSQL 16 / MySQL 8 / SQLite |
-| 测试 / Lint / 类型检查 | pytest+ruff / vitest+eslint+tsc / JUnit+spotless |
-
-产出写进 `CODING_STANDARDS.md` 第二节，作为规范选择与后续所有文档的权威来源。
+**第 1 步 · 技术选型** —— 语言/框架/数据库/测试工具。定不了就没法选规范；产出写进 `CODING_STANDARDS.md` 第二节。
 
 **第 2 步 · 选规范来源（三选一，必须显式声明）**
+① **用我们的 preset**（新项目）· ② **用你自己的规范**（公司/团队已有，只确认位置不改写）· ③ **暂不设**（试验项目，须记录代价：评审轴一空转）
+> ③ 是合法选项，但不能因为「忘了写」而变成 ③。preset 见 [`standards/presets/`](standards/presets/README.md)。
 
-| 方式 | 适用 | 我们做什么 |
-|---|---|---|
-| **A. 用我们的 preset** | 新项目、无既有规范 | 按选型推荐 preset（`generic` 必选 + 语言/数据库/UI），生成 `CODING_STANDARDS.md` |
-| **B. 用你自己的规范** | 公司已有规范 / 团队 wiki / 既有文件 | **只确认位置，不改写一个字**；在 `AGENTS.md` 写一句「本仓规范见 XXX」 |
-| **C. 暂不设技术规范** | 试验项目、一次性脚本 | 只有 `AGENTS.md` 行为准则；**明确告知代价**（评审轴一空转，风格随增长漂移） |
+**第 3 步 · 建 `AGENTS.md`** —— 项目铁律 3-5 条 + 常用命令 + 目录结构。
 
-> **C 是合法选项。** 但必须显式记录，不能因为「忘了写」而变成 C。
-
-preset 可选：`generic`（必选）· `python` · `typescript` · `java` · `postgres` · `web-ui`，见 [`standards/presets/`](standards/presets/README.md)。
-
-**第 3 步 · 建 `AGENTS.md`**
-
-项目铁律 3-5 条 + 常用命令 + 目录结构，模板见 `standards/PROJECT_AGENTS.template.md`。
-
-### 已有项目怎么办
-
-先补 `AGENTS.md`（从现有代码归纳铁律），再补 `CODING_STANDARDS.md`——**按现状填，不发明规则**。
-写了规则但现有代码 0 遵守 → 要么改代码，要么删规则。留一条永远被违反的规则会稀释其他规则。
-
-### 全新项目怎么起步
-
-不必填完整模板，先写 **10 行最小集**（命名 + 错误处理 + 测试位置），够第一屏代码用即可，随代码增长补。
+已有项目怎么补、全新项目怎么起步，见 [`docs/standards.md`](docs/standards.md)。
 
 ---
-
 ## 流程总览
 
 ```
@@ -139,6 +110,29 @@ preset 可选：`generic`（必选）· `python` · `typescript` · `java` · `p
 - [ ] **规范轴**：项目规范「必须/禁止」逐条对照，或说明暂无规范
 - [ ] drift-check 判定三条无一出现
 
+## 发版（Release）
+
+**不是每个提交都发版。** 攒够一批改动再发——一天发 6 个版，意味着用户昨天的用法今天可能失效。
+
+| 改了什么 | 改哪一位 | 例 |
+|---|---|---|
+| 破坏性变更（删功能、改接口） | MAJOR | 0.5 → 1.0 |
+| 新增功能（向后兼容） | MINOR | 0.5 → 0.6 |
+| 修 bug（向后兼容） | PATCH | 0.5.0 → 0.5.1 |
+
+> **0.x 特例**：MINOR 位承担 MAJOR 职责（0.5 → 0.6 可以是破坏性）。0.x 的语义就是「不稳定」，假装守 SemVer 反而不诚实。
+
+**发版前必须做**：版本号四处一致（`VERSION` / README 徽章 / 本文件头 / `AGENTS.md.snippet` 首行）→ 变更记录最高版 = VERSION → 打 tag + 建 Release。
+
+```bash
+node standards/lib/check.cjs --consistency    # 前三项自动查
+```
+
+变更记录写**解决了什么问题**，不复制 commit 列表——commit 已记录改了什么，变更记录该记录为什么。
+
+完整清单与踩坑记录见 [`docs/release.md`](docs/release.md)。
+
+---
 ## 防漂移（drift-check skill）
 实现前列受影响文档 → 实现后同批更新 → 偏差必须报告。schema/接口变更与代码同 PR。
 

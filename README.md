@@ -7,7 +7,7 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.1-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
 [![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%205%20rules-orange.svg)](standards/)
 
@@ -234,6 +234,23 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 ---
 
 ## 变更记录
+
+### v0.6.0（2026-12-07）
+
+**新增「发版」环节。** 工作流原本只管到「提交前门禁」，提交之后是空白——什么时候发版、
+版本号怎么改、变更记录写不写，全无定义。
+
+这导致本项目 5 个版本里犯过：变更记录断档 3 次、版本号多处不一致 2 次、文档命令跑不通 1 次。
+全部发生在工作流没覆盖的环节。
+
+- **`workflow.md` 新增「发版」节**：发版时机、SemVer 表（含 0.x 特例）、发版前三项检查
+- **新建 `docs/release.md`**：SemVer 详解、版本号四个位置、变更记录写法、tag 与 Release 做法、三次踩坑记录
+- **`check.cjs` 新增 `--consistency` 模式**：查版本号四处一致、变更记录未落后、记录顺序、文档参数有效性
+- **压缩「项目初始化」44 → 16 行**：细节移入 `docs/standards.md`，为本节腾出空间（`workflow.md` 保持 143 行 ≤150）
+
+> 0.x 阶段 MINOR 位承担 MAJOR 职责：0.5 → 0.6 可以是破坏性变更。0.x 的语义就是「不稳定」。
+
+**经 `surgeon-reviewer` 二轮评审，修复 2 个 Blocker + 6 条其他问题**：删除「无跳版」与「命令可跑=机器」两处做不到的承诺（改为如实说明）；review 补漏掉的验收标准 5 条；跳过项退出码从 0 改 3。
 
 ### v0.5.1（2026-12-07）
 

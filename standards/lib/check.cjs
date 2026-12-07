@@ -822,6 +822,157 @@ function main() {
   }
 
   /**
+   * --consistency：一致性检查（发版用）。
+   *
+   *   --consistency            检查当前目录
+   *   --consistency <根目录>    指定项目根
+   *
+   * 三项可靠检查（都是实测踩过的坑）：
+   *   1. 版本号四处一致：VERSION / README 徽章 / workflow.md 头 / AGENTS.md.snippet 首行
+   *   2. README 变更记录最高版本 = VERSION
+   *   3. 变更记录版本序列从新到旧（顺序错误说明插入位置写错了）
+   *   4. 文档里引用的 check.cjs 参数是否真实存在
+   *
+   * 设计原则：任一文件读不到 → 报「跳过该项」并继续，不整体失败。
+   * 唯一例外：VERSION 缺失视为不可恢复（它是权威源）。
+   */
+  if (argv.includes('--consistency')) {
+    const ci = argv.indexOf('--consistency');
+    const rootArg = argv[ci + 1] && !argv[ci + 1].startsWith('--') ? argv[ci + 1] : process.cwd();
+    const root = path.resolve(rootArg);
+    const problems = [];
+    const skipped = [];
+
+    const readIf = (rel) => {
+      const p = path.join(root, rel);
+      try {
+        return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null;
+      } catch {
+        return null;
+      }
+    };
+
+    const versionRaw = readIf('VERSION');
+    if (versionRaw === null) {
+      console.error(`找不到 ${path.join(root, 'VERSION')} —— 它是版本号权威源，无法继续。`);
+      process.exit(2);
+    }
+    const version = versionRaw.trim();
+    if (!/^\d+\.\d+\.\d+$/.test(version)) {
+      problems.push({
+        rule: 'version-format',
+        detail: `VERSION 内容不是 x.y.z 格式：${JSON.stringify(versionRaw.slice(0, 40))}`,
+      });
+    }
+
+    // ── 1. 四处一致 ──
+    const spots = [];
+    const readme = readIf('README.md');
+    if (readme) {
+      const m = /version-([\d]+\.[\d]+\.[\d]+)-/.exec(readme);
+      if (m) spots.push({ file: 'README.md 徽章', got: m[1] });
+      else skipped.push('README.md 徽章（未找到 version-x.y.z- 格式）');
+    } else skipped.push('README.md（文件不存在）');
+
+    const wfTxt = readIf('workflow.md');
+    if (wfTxt) {
+      const m = /（v([\d]+\.[\d]+\.[\d]+)）/.exec(wfTxt.split('\n')[0] || '');
+      if (m) spots.push({ file: 'workflow.md 头部', got: m[1] });
+      else skipped.push('workflow.md 头部（首行未找到 （vX.Y.Z））');
+    } else skipped.push('workflow.md（文件不存在）');
+
+    const snipTxt = readIf('AGENTS.md.snippet');
+    if (snipTxt) {
+      const m = /v([\d]+\.[\d]+\.[\d]+)/.exec(snipTxt.split('\n')[0] || '');
+      if (m) spots.push({ file: 'AGENTS.md.snippet 首行', got: m[1] });
+      else skipped.push('AGENTS.md.snippet 首行（未找到 vX.Y.Z）');
+    } else skipped.push('AGENTS.md.snippet（文件不存在）');
+
+    for (const s of spots) {
+      if (s.got !== version) {
+        problems.push({ rule: 'version-mismatch', detail: `${s.file} 是 ${s.got}，VERSION 是 ${version}` });
+      }
+    }
+
+    // ── 2 & 3. 变更记录 ──
+    if (readme) {
+      // 支持两位版本号（历史遗留的 0.4 / 0.3），补齐为三位再比较
+      const versions = [...readme.matchAll(/^### v([\d]+\.[\d]+(?:\.[\d]+)?)/gm)].map((m) =>
+        m[1].split('.').length === 2 ? `${m[1]}.0` : m[1],
+      );
+      if (versions.length === 0) {
+        skipped.push('README 变更记录（未找到 ### vX.Y.Z 小节）');
+      } else {
+        if (versions[0] !== version) {
+          problems.push({
+            rule: 'changelog-stale',
+            detail: `变更记录最高版是 ${versions[0]}，VERSION 是 ${version} —— 新版本没写进变更记录`,
+          });
+        }
+        // 只查「从新到旧」这个可靠判据。
+        // 完整 SemVer 步进无法可靠判定：0.5.0 → 0.4.3 是合法 minor 回退，
+        // 但检查器不知道 0.4 线的最高 patch 是几，强行判会大量误报。
+        const num = (v) => {
+          const p = v.split('.').map(Number);
+          return p[0] * 1e6 + p[1] * 1e3 + p[2];
+        };
+        for (let i = 0; i < versions.length - 1; i++) {
+          if (num(versions[i]) <= num(versions[i + 1])) {
+            problems.push({
+              rule: 'changelog-order',
+              detail: `变更记录顺序错误：${versions[i]} 之后出现 ${versions[i + 1]}，应从新到旧`,
+            });
+          }
+        }
+      }
+    }
+
+    // ── 4. 文档里引用的 check.cjs 参数是否存在 ──
+    const KNOWN = new Set([
+      '--cmd', '--session', '--all', '--diff', '--staged', '--range', '--file',
+      '--sources', '--injections', '--expect', '--json', '--require-files', '--consistency',
+    ]);
+    for (const d of ['README.md', 'docs/standards.md', 'docs/release.md', 'docs/structure.md', 'workflow.md']) {
+      const txt = readIf(d);
+      if (!txt) continue;
+      for (const m of txt.matchAll(/check\.cjs\s+((?:--[\w-]+\s*)+)/g)) {
+        for (const flag of m[1].match(/--[\w-]+/g) || []) {
+          if (!KNOWN.has(flag)) {
+            problems.push({ rule: 'doc-unknown-flag', detail: `${d} 引用了未知参数 ${flag}` });
+          }
+        }
+      }
+    }
+
+    if (argv.includes('--json')) {
+      return emitJson(
+        problems.map((p) => ({ rule: p.rule, name: 'consistency', detail: p.detail })),
+        { mode: 'consistency', label: root, sources },
+      );
+    }
+
+    console.log(`一致性检查：${root}`);
+    console.log(`  VERSION = ${version}`);
+    for (const s of spots) {
+      console.log(`  ${s.got === version ? '●' : '○'} ${s.file} = ${s.got}`);
+    }
+    if (skipped.length) {
+      console.log(`\n跳过 ${skipped.length} 项：`);
+      for (const s of skipped) console.log(`  - ${s}`);
+    }
+    console.log('');
+    report(
+      problems.map((p) => ({ rule: p.rule, name: 'consistency', detail: p.detail, evidence: '' })),
+      { mode: 'consistency', sources },
+    );
+    // 跳过项也要非零：CI 只读退出码，「无从验证」和「验证通过」不能都是 0
+    if (problems.length) process.exit(1);
+    if (skipped.length) process.exit(3);
+    process.exit(0);
+  }
+
+
+  /**
    * --injections：验证指令文件是否真的被加载进上下文。
    *   --injections <会话路径>        检查一个会话
    *   --injections --all [根目录]    扫全部会话，汇总每个规则文件被加载的次数

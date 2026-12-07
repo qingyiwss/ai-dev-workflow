@@ -118,6 +118,7 @@ standards/
 | `docs/specs/000-mvp/` | **本项目用自己开发的记录**（狗粮）。spec / plan / tasks 三件套 |
 | `docs/standards.md` | 编码规范体系完整说明 |
 | `docs/structure.md` | 本文件 |
+| `docs/release.md` | 发版流程：SemVer、版本号位置、变更记录写法、tag 与 Release |
 
 **狗粮的价值**：能验证流程在本项目上是否真的跑得通，也是新用户理解工作流的最佳样本。
 

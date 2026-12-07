@@ -97,20 +97,76 @@ const DEFAULT_RULES = [
 const OBSERVE_RE =
   /(Get-ChildItem|Test-Path|Measure-Object|\.Count|Get-Process|Test-NetConnection|Get-Content|Wait-FileCount|Wait-FileStable|Wait-ProcessExit|job_output|tail\s|\bls\s|\bstat\s)/i;
 
+/**
+ * 判定命令里是否含「无观测的纯等待」，返回等待秒数（0 = 不是盲等）。
+ *
+ * 支持的形式（2026-12-07 扩充）：
+ *   Start-Sleep -Seconds 15 / Start-Sleep 15      PowerShell
+ *   sleep 15                                       bash
+ *   ping -n 10 127.0.0.1                          Windows「ping 次数」常被用作等待
+ *   timeout /t 20                                  Windows timeout
+ *   timeout 20                                    单独出现才算；带后续命令是 Linux 的 timeout 命令
+ *
+ * 明确不算等待：
+ *   timeout 30 curl ...    Linux timeout 命令（限时执行，不是等待）
+ *   ping -c 10 host        Linux ping 计数（正常探测）
+ *   Wait-* 系列             项目自带的可观测轮询工具
+ */
 function blindSleepSeconds(command, minSeconds = 10) {
   const cmd = String(command ?? '');
+  // 项目自带的可观测轮询工具，直接放行
   if (/Wait-(Until|FileCount|FileStable|ProcessExit)/i.test(cmd)) return 0;
-  const re = /Start-Sleep\s+(?:-Seconds\s+)?(\d+)|(?:^|[;&|]\s*)sleep\s+(\d+)/i;
-  const m = re.exec(cmd);
-  if (!m) return 0;
-  const n = Number.parseInt(m[1] ?? m[2], 10);
-  if (!Number.isFinite(n) || n < minSeconds) return 0;
-  const before = cmd.slice(0, m.index);
-  const after = cmd.slice(m.index);
-  const hasBefore = OBSERVE_RE.test(before);
-  const hasAfter = OBSERVE_RE.test(after);
-  if (hasBefore && hasAfter) return 0;
-  return n;
+
+  // 每种形式：正则 + 把捕获值换算成秒。（2026-12-07：sleep 支持 s/m/h/d 单位，必须换算）
+  const patterns = [
+    // PowerShell Start-Sleep -Seconds N / Start-Sleep N
+    { re: /Start-Sleep\s+(?:-Seconds\s+)?(\d+)/i, toSec: (v) => v },
+    // bash sleep N / sleep 15s / sleep 2m / sleep 1h（coreutils 支持单位后缀）
+    // 前锚 (?:^|[;&|]\s*) 已能避开 sleepInMs 这类标识符，不需要再限制尾部
+    {
+      re: /(?:^|[;&|]\s*)sleep\s+(\d+)([smhd])?(?=\s|$|;|\||&)/i,
+      toSec: (v, unit) => {
+        const mult = { s: 1, m: 60, h: 3600, d: 86400 }[(unit || 's').toLowerCase()] || 1;
+        return v * mult;
+      },
+    },
+    // Windows ping -n N（次数，约 1 秒/包）。-n 是 Windows 专有；Linux 用 -c，不算等待
+    { re: /ping\s+-n\s+(\d+)/i, toSec: (v) => v },
+    // Windows timeout /t N
+    { re: /timeout\s+\/t\s+(\d+)/i, toSec: (v) => v },
+    // 裸 timeout N：只有「timeout + 数字 + 行尾/分隔符/重定向」才算等待。
+    // 后面跟命令（timeout 30 curl ...）是 Linux 的限时执行，不是等待。
+    // 允许重定向尾巴：>NUL / 2>NUL / 2>&1 / >/dev/null（脚本里 timeout 必带这些）
+    {
+      re: /(?:^|[;&|]\s*)timeout\s+(\d+)\s*(?=$|[;&|]|[12]?>>?|[12]?>&)/i,
+      toSec: (v) => v,
+    },
+  ];
+
+  // 取所有匹配里的最大等待秒数（而非第一个）。
+  // 原来的「首个命中即返回」会让 `Get-ChildItem; Start-Sleep 5; Get-ChildItem; timeout /t 300`
+  // 因首个 sleep 有观测而整体放行，漏掉后面 300 秒的盲等。
+  let worst = 0;
+  for (const { re, toSec } of patterns) {
+    const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+    let m;
+    while ((m = g.exec(cmd)) !== null) {
+      const raw = Number.parseInt(m[1], 10);
+      if (!Number.isFinite(raw)) continue;
+      const n = toSec(raw, m[2]);
+      if (!Number.isFinite(n) || n < minSeconds) continue;
+      const before = cmd.slice(0, m.index);
+      const after = cmd.slice(m.index);
+      const hasBefore = OBSERVE_RE.test(before);
+      const hasAfter = OBSERVE_RE.test(after);
+      // 前后都有观测 = 这一处是可观测轮询，跳过；否则记为盲等
+      if (hasBefore && hasAfter) continue;
+      if (n > worst) worst = n;
+      // 防止零宽匹配死循环
+      if (m.index === g.lastIndex) g.lastIndex++;
+    }
+  }
+  return worst;
 }
 
 function isRootPathWrite(filePath) {

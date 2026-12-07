@@ -7,9 +7,9 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.5.1-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
-[![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%207%20rules-orange.svg)](standards/)
+[![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%205%20rules-orange.svg)](standards/)
 
 <br />
 
@@ -159,7 +159,7 @@ node standards/lib/check.cjs --diff --staged           # 代码内容
 node standards/lib/check.cjs --require-files --staged  # 必需产物（如 review.md）
 ```
 
-7 条默认启用 + 1 条可选（`commit-message-format` 默认关闭）。退出码 `0` 无违规 / `1` 有违规。
+**4 条默认启用 + 1 条可选**（`commit-message-format` 默认关闭）。另有 3 条 agent 行为护栏放在可选的 `rules.agent-guard.json.example` 里，不随通用集启用。退出码 `0` 无违规 / `1` 有违规。
 
 **完整说明** → [docs/standards.md](docs/standards.md)：三选一机制、preset 组合、项目规范填写原则、检查器全用法、能力边界。
 
@@ -234,6 +234,38 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 ---
 
 ## 变更记录
+
+### v0.5.1（2026-12-07）
+
+- **规则集分层**：`blind-sleep` / `root-path-write` / `destructive-without-dryrun` 从通用规则集移出，
+  放入 `standards/lib/rules.agent-guard.json.example`（可选）。理由见下。
+- **盲等检测扩充**：新增 `ping -n N`、`timeout /t N`、裸 `timeout N`；
+  `timeout N <命令>` 与 `ping -c N` 明确放行（不是等待）。
+- **README 变更记录补齐 v0.5.0**（此前断档）
+
+> **为什么把三条护栏移出通用规则集**
+>
+> 真正的依据是**机制**，不是受众：这三条消费的是「解析后的 agent 会话日志」（`calls`），
+> 永远无法在 `--diff` 模式下运行——而 `--diff` 正是 pre-commit hook 与 CI 实际调用的模式。
+> 它们留在通用集里，在最关键的路径上是死规则。
+>
+> 次要理由：它们防的是「执行者的操作危险」（盲等、写盘根、误删），
+> 与「代码写得对不对」是两回事，混在编码规范里会让外部用户困惑。
+>
+> ⚠️ 注意：不要因此认为「真人不会误删」——`rm -rf` 不带 dry-run 正是人类毁掉共享资源的最常见方式。
+> 移出的理由是运行机制不匹配，不是风险不存在。
+>
+> 需要时一行命令即可启用：
+> ```bash
+> STANDARDS_LOCAL=./standards/lib/rules.agent-guard.json.example node standards/lib/check.cjs --all
+> ```
+
+### v0.5.0（2026-12-07）
+
+- **新增 `requireFile` 规则类型**：检查「改动了 A 目录的文件时，同目录必须有 B 文件」
+- **新 CLI 模式 `--require-files`**：`--staged` / `--range` / 显式路径
+- **`spec-review-required` 规则**：改 `docs/specs/` 时同目录必须有 `review.md`
+- 让「review.md 缺失视为未完成」从文字承诺变成机器判定（此前四个版本靠自觉，从未生效）
 
 ### v0.4.3（2026-12-07）
 

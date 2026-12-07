@@ -21,7 +21,7 @@ description: 防文档漂移检查。每次实质性实现前（列受影响文�
 
 ## 与提交门禁的关系
 
-机械可判的部分（禁盲等、危险删除、代码风格）交给 `standards/lib/check.cjs`，提交前跑：
+机械可判的部分（代码风格、产物完整性）交给 `standards/lib/check.cjs`，提交前跑：
 
 ```bash
 node standards/lib/check.cjs --diff --staged

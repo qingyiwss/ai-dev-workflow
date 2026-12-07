@@ -1,0 +1,55 @@
+{
+  "_comment": [
+    "agent 行为护栏 —— 可选规则集，不是通用编码规范。",
+    "",
+    "这三条规则防的是「AI agent 这个执行者的操作危险」，不是「代码写得对不对」。",
+    "换成真人开发者，这三条一条都不成立：人不会盲等 15 分钟，也不会把临时文件写到 C:\\ 根目录。",
+    "",
+    "所以它们从通用规则集里移了出来，放在这里作为可用示例。",
+    "",
+    "用法（任选其一）：",
+    "  STANDARDS_LOCAL=./standards/lib/rules.agent-guard.json.example node check.cjs --cmd 或 --session",
+    "  cp standards/lib/rules.agent-guard.json.example coding-standards.local.json   （放仓库根）",
+    "",
+    "不启用不影响 check.cjs 的任何功能，只是不会检查这三类问题。"
+  ],
+  "version": 1,
+  "rules": [
+    {
+      "id": "blind-sleep",
+      "name": "禁止盲等",
+      "kind": "blindSleep",
+      "enabled": true,
+      "minSeconds": 10,
+      "message": "检测到等待 ≥ {n}s 且前后无可观测检查。改成可观测轮询（数文件/判大小/等进程退出），或用后台任务等待。"
+    },
+    {
+      "id": "root-path-write",
+      "name": "禁止把文件写到盘根",
+      "kind": "rootPathWrite",
+      "enabled": true,
+      "message": "拒绝把文件写到盘根 {path}。临时产物进 .tmp 或系统临时目录。"
+    },
+    {
+      "id": "destructive-without-dryrun",
+      "name": "删除项目/用户目录前必须先 DryRun",
+      "kind": "destructiveDelete",
+      "enabled": true,
+      "dangerWords": ["Remove-Item", "rm -rf"],
+      "_safeWordsNote": [
+        "只保留「确凿可重建」的路径。移除 backup/.bak/cache —— 它们与普通目录风险相同，",
+        "用子串放行等于给 rm -rf ./backup 开后门（2026-12-07 评测发现）。",
+        "判定方式见 check.cjs：safeWords 必须是路径段，不是任意子串。"
+      ],
+      "safeWords": [
+        "DryRun", "WhatIf",
+        "$env:TEMP", "$env:TMP", "%TEMP%",
+        "/tmp/", "/var/tmp/",
+        "node_modules", "__pycache__", ".pytest_cache",
+        "/dist/", "/build/", "/target/",
+        "/.tmp/"
+      ],
+      "message": "检测到可能删除共享资源的操作，且命令里没有 DryRun/WhatIf 也无临时目录豁免。先确认无依赖再执行。"
+    }
+  ]
+}

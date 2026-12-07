@@ -100,7 +100,7 @@ presets:
 
 ## 可执行的检查器
 
-`standards/lib/check.cjs` —— 零依赖单文件，7 条内置规则。
+`standards/lib/check.cjs` —— 零依赖单文件，5 条通用规则 + 3 条可选护栏。
 
 ```bash
 node standards/lib/check.cjs --cmd "Start-Sleep -Seconds 60"    # 检查单条命令
@@ -141,7 +141,9 @@ standards/
 │   └── web-ui.md
 └── lib/
     ├── check.cjs                  检查器（零依赖单文件）
-    └── rules.json                 规则集
+    ├── rules.json                 通用规则集（5 条，随仓库分发）
+    └── rules.agent-guard.json.example
+                                   可选护栏规则集（3 条，需手动启用）
 ```
 
 > `PROJECT_AGENTS.template.md` 不叫 `AGENTS.md` 是刻意的 —— 该目录下的 `AGENTS.md` 会被 agent 当真实指令文件加载，模板不该被误读。

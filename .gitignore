@@ -14,3 +14,6 @@ desktop.ini
 # Local scratch
 *.local.md
 .tmp/
+
+# 项目私有规则（可含本机路径，不入库）
+coding-standards.local.json

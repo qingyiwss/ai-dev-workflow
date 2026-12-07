@@ -1,4 +1,4 @@
-# spec-workflow 一页流程（v0.5.0）
+# spec-workflow 一页流程（v0.5.1）
 
 > 本文件是 AI 的执行路由 + 人的速查。详细规则见 `templates/` 与 `standards/`。
 > v0.3（2026-12-07）：新增 `standards/` 规范层，补上「实现规范」这条轴的输入；提交前检查改用可运行的 `standards/lib/check.cjs`。

@@ -137,53 +137,64 @@ chmod +x .git/hooks/pre-commit
 
 `standards/lib/check.cjs` —— 零依赖单文件。
 
-### 内置规则分两类
+### 内置规则
 
-检查器里混着两类东西，用途完全不同：
+**通用规则集 5 条**（随仓库分发，任何项目都适用）：
 
-**① 运行时护栏** —— 防止 agent 做出危险操作，与代码质量无关
+| 规则 | 检查什么 | 默认 | 类别 |
+|---|---|---|---|
+| `no-explicit-any` | TypeScript 显式 any | 启用 | 代码风格 |
+| `no-console-log` | 遗留 console.log | 启用 | 代码风格 |
+| `no-commit-debugger` | 调试断点语句 | 启用 | 代码风格 |
+| `commit-message-format` | Conventional Commits | **关闭** | 代码风格 |
+| `spec-review-required` | 改 `docs/specs/` 时必须有 `review.md` | 启用 | 产物完整性 |
 
-| 规则 | 检查什么 | 默认 |
-|---|---|---|
-| `blind-sleep` | 等待 ≥10s 且无观测（盲等） | 启用 |
-| `root-path-write` | 文件写到盘根 | 启用 |
-| `destructive-without-dryrun` | 危险删除且无 DryRun | 启用 |
+合计 **4 条默认启用 + 1 条可选**。
 
-**② 代码风格** —— 静态检查，接 git hook 用
+### 可选规则集：agent 行为护栏
 
-| 规则 | 检查什么 | 默认 |
-|---|---|---|
-| `no-explicit-any` | TypeScript 显式 any | 启用 |
-| `no-console-log` | 遗留 console.log | 启用 |
-| `no-commit-debugger` | 调试断点语句 | 启用 |
-| `commit-message-format` | Conventional Commits | **关闭** |
+另有三条规则**不在通用集里**，放在 `standards/lib/rules.agent-guard.json.example`：
 
-**为什么混在一起**：两类都由同一个入口触发（提交前跑一次），分开成两个工具会让使用者多记一个命令。
-但用途不同——护栏是「别做危险动作」，风格是「代码要整齐」。如果你只想要其中一类，在 `rules.json` 里关掉另一类即可。
+| 规则 | 检查什么 |
+|---|---|
+| `blind-sleep` | 等待 ≥10s 且无观测（盲目等待） |
+| `root-path-write` | 把文件写到盘根 |
+| `destructive-without-dryrun` | 危险删除且无 DryRun |
 
-**③ 产物完整性** —— 检查必需的文件是否存在
+**为什么单独放**：它们防的是「AI agent 这个执行者的操作危险」，不是「代码写得对不对」。
 
-| 规则 | 检查什么 | 默认 |
-|---|---|---|
-| `spec-review-required` | 改动 `docs/specs/` 下文件时，同目录必须有 `review.md` | 启用 |
+换成真人开发者，这三条一条都不成立——人不会盲等 15 分钟，也不会把临时文件写到 `C:\` 根目录。
 
-这条规则解决一个具体问题：`workflow.md` 写着「`review.md` 缺失视为未完成」，
-但这个要求从 v0.2 到 v0.4.2 连续四个版本没有被任何东西检查过。
+放进「编码规范」会让外部用户困惑：为什么你的规范里有一条「禁止盲等」？
 
-用法（**文件存在性检查必须单独跑**，`--diff` 只查内容）：
+**启用方式**（任选其一）：
 
 ```bash
-node standards/lib/check.cjs --require-files --staged   # 接 pre-commit hook
-node standards/lib/check.cjs --require-files docs/specs/001-x/spec.md
+# 临时启用
+STANDARDS_LOCAL=./standards/lib/rules.agent-guard.json.example node standards/lib/check.cjs --cmd "Start-Sleep -Seconds 60"
+
+# 或复制到项目私有配置
+cp standards/lib/rules.agent-guard.json.example coding-standards.local.json
 ```
 
-合计 **7 条默认启用 + 1 条可选**。
+启用后其行为：
+
+| 形式 | 判定 |
+|---|---|
+| `Start-Sleep -Seconds 15` | 拦截 |
+| `sleep 20` | 拦截 |
+| `ping -n 10 127.0.0.1` | 拦截（Windows ping 次数常被用作等待） |
+| `timeout /t 20` | 拦截 |
+| `timeout 20`（单独出现） | 拦截 |
+| `timeout 30 curl ...` | **放行**（Linux timeout 命令，限时执行非等待） |
+| `ping -c 10 host` | **放行**（Linux 计数，正常探测） |
+| `Wait-FileCount` 等 | **放行**（可观测轮询工具） |
 
 ### 四种用法
 
 ```bash
 # 检查单条命令（执行前自检）
-node standards/lib/check.cjs --cmd "Start-Sleep -Seconds 60"
+node standards/lib/check.cjs --cmd "..."      # 命令类检查（需启用 agent-guard 规则集）
 
 # 检查暂存区（接 git hook / CI）
 node standards/lib/check.cjs --diff --staged
@@ -238,7 +249,7 @@ standards/lib/rules.json              ← 通用规则（零绝对路径，随�
 环境变量覆盖：
 
 ```bash
-STANDARDS_LOCAL=/path/to/my-rules.json node standards/lib/check.cjs --all
+STANDARDS_LOCAL=/path/to/my-rules.json node standards/lib/check.cjs --cmd "Start-Sleep -Seconds 60"
 ```
 
 ---

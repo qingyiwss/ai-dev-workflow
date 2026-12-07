@@ -290,6 +290,59 @@ const KINDS = {
     }
     return out;
   },
+
+  /**
+   * 文件存在性：改动了 watch 路径下的文件时，同目录必须存在 require 指定的文件。
+   *
+   * 这是「规则写了但没人执行」的机制层解法——例如 workflow.md 写着
+   * 「review.md 缺失视为未完成」，但没有任何东西真的去查它。
+   *
+   * 规则形态：
+   *   kind: 'requireFile'
+   *   watch: ['docs/specs/']       触发前缀（改动其中文件即触发）
+   *   require: ['review.md']       同目录必须存在的文件
+   *   exclude: ['README.md']       可选，这些文件本身不触发
+   *
+   * 输入是「相对仓库根的路径列表」，由 --require-files 模式提供。
+   * 不用 calls（不是工具调用），所以单独走 requireFileChecks()。
+   */
+  requireFile(paths, rule) {
+    const out = [];
+    const watch = rule.watch || [];
+    const require = rule.require || [];
+    const exclude = new Set(rule.exclude || []);
+
+    // 只关心 watch 前缀下、且不在 exclude 里的路径
+    const triggered = paths.filter((p) => {
+      const norm = String(p).replace(/\\/g, '/');
+      if (exclude.has(norm.split('/').pop())) return false;
+      if (!watch.some((w) => norm.startsWith(w.replace(/\\/g, '/')))) return false;
+      // 必需的文件夹本身不触发（否则自己的存在就算触发）
+      if (require.some((r) => norm.endsWith('/' + r))) return false;
+      return true;
+    });
+    if (!triggered.length) return out;
+
+    // 按「所在目录」分组，每个目录只需报一次
+    const dirs = new Set();
+    for (const p of triggered) {
+      const norm = String(p).replace(/\\/g, '/');
+      dirs.add(norm.slice(0, norm.lastIndexOf('/')));
+    }
+
+    for (const dir of dirs) {
+      for (const need of require) {
+        const target = `${dir}/${need}`;
+        if (!fs.existsSync(target)) {
+          out.push({
+            detail: rule.message.replace('{dir}', dir).replace('{file}', need),
+            evidence: `缺少 ${target}`,
+          });
+        }
+      }
+    }
+    return out;
+  },
 };
 
 // ─────────────────────────────────────────────────────────────
@@ -599,7 +652,6 @@ function main() {
 
   /**
    * --diff：检查 git diff / 文件内容（不是工具调用命令）。
-   * 支持：
    *   --diff --staged        检查暂存区
    *   --diff --range A..B    检查提交区间
    *   --diff --file <路径>   检查单个文件
@@ -640,6 +692,76 @@ function main() {
     const v = checkContent(text, rules);
     if (argv.includes('--json')) return emitJson(v, { mode: 'diff', label, sources });
     report(v, { mode: `diff(${label})`, sources });
+    process.exit(v.length ? 1 : 0);
+  }
+
+  /**
+   * --require-files：文件存在性检查（针对「必需的产物」）。
+   *
+   *   --require-files --staged        用 git 暂存区改动的路径
+   *   --require-files --range A..B    用提交区间的路径
+   *   --require-files <路径,路径>      显式传路径（逗号分隔）
+   *
+   * 用途：workflow.md 写着「review.md 缺失视为未完成」，此模式让它变成机器判定。
+   * 与 --diff 的区别：--diff 查文件内容（正则），本模式查文件是否存在。
+   */
+  if (argv.includes('--require-files')) {
+    const RULE_KIND = 'requireFile';
+    const fileRules = (rules.rules || []).filter((r) => r.enabled !== false && r.kind === RULE_KIND);
+    if (!fileRules.length) {
+      console.log('没有启用中的 requireFile 规则。');
+      process.exit(0);
+    }
+
+    let paths = [];
+    let label = '';
+    try {
+      if (argv.includes('--staged')) {
+        label = 'staged';
+        const raw = require('node:child_process').execSync('git diff --cached --name-only --diff-filter=ACMR', {
+          encoding: 'utf8',
+          maxBuffer: 64 * 1024 * 1024,
+        });
+        paths = raw.split('\n').map((s) => s.trim()).filter(Boolean);
+      } else if (argOf('--range')) {
+        label = `range ${argOf('--range')}`;
+        const raw = require('node:child_process').execSync(
+          `git diff --name-only --diff-filter=ACMR ${argOf('--range')}`,
+          { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+        );
+        paths = raw.split('\n').map((s) => s.trim()).filter(Boolean);
+      } else {
+        // 显式路径：--require-files 后面第一个非选项参数
+        const idx = argv.indexOf('--require-files');
+        const raw = argv[idx + 1] && !argv[idx + 1].startsWith('--') ? argv[idx + 1] : '';
+        label = 'explicit';
+        paths = raw.split(',').map((s) => s.trim()).filter(Boolean);
+      }
+    } catch (e) {
+      console.error(`获取路径失败：${e.message}`);
+      process.exit(2);
+    }
+
+    if (!paths.length) {
+      if (argv.includes('--json')) return emitJson([], { mode: 'require-files', label, sources });
+      console.log(`没有改动的路径（${label}），跳过。`);
+      process.exit(0);
+    }
+
+    const v = [];
+    for (const rule of fileRules) {
+      let got;
+      try {
+        got = KINDS.requireFile(paths, rule);
+      } catch (e) {
+        v.push({ rule: rule.id, name: rule.name, detail: `规则执行出错: ${e.message}`, error: true });
+        continue;
+      }
+      for (const item of got) v.push({ rule: rule.id, name: rule.name, ...item });
+    }
+
+    if (argv.includes('--json')) return emitJson(v, { mode: 'require-files', label, sources });
+    report(v, { mode: `require-files(${label}, ${paths.length} 个路径)`, sources });
     process.exit(v.length ? 1 : 0);
   }
 
@@ -824,6 +946,9 @@ function main() {
   node ${path.basename(__filename)} --all [根目录]        扫全部历史的工具调用
   node ${path.basename(__filename)} --diff [--staged]     检查 git diff / 文件内容
                               [--range A..B] [--file 路径]
+  node ${path.basename(__filename)} --require-files [--staged|--range A..B]
+                                                          检查必需产物是否存在
+                                                          （如 spec 目录的 review.md）
 
 诊断模式：
   node ${path.basename(__filename)} --sources             列出规则来源与启用状态

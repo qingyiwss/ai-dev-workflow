@@ -161,7 +161,23 @@ chmod +x .git/hooks/pre-commit
 **为什么混在一起**：两类都由同一个入口触发（提交前跑一次），分开成两个工具会让使用者多记一个命令。
 但用途不同——护栏是「别做危险动作」，风格是「代码要整齐」。如果你只想要其中一类，在 `rules.json` 里关掉另一类即可。
 
-合计 **6 条默认启用 + 1 条可选**。
+**③ 产物完整性** —— 检查必需的文件是否存在
+
+| 规则 | 检查什么 | 默认 |
+|---|---|---|
+| `spec-review-required` | 改动 `docs/specs/` 下文件时，同目录必须有 `review.md` | 启用 |
+
+这条规则解决一个具体问题：`workflow.md` 写着「`review.md` 缺失视为未完成」，
+但这个要求从 v0.2 到 v0.4.2 连续四个版本没有被任何东西检查过。
+
+用法（**文件存在性检查必须单独跑**，`--diff` 只查内容）：
+
+```bash
+node standards/lib/check.cjs --require-files --staged   # 接 pre-commit hook
+node standards/lib/check.cjs --require-files docs/specs/001-x/spec.md
+```
+
+合计 **7 条默认启用 + 1 条可选**。
 
 ### 四种用法
 

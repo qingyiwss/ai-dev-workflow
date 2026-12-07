@@ -77,6 +77,16 @@
       "scope": "commit",
       "pattern": "^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\\(.+\\))?: .+",
       "message": "提交信息应形如 feat(scope): 描述。当前：{value}"
+    },
+    {
+      "id": "spec-review-required",
+      "name": "spec 目录必须有 review.md",
+      "kind": "requireFile",
+      "enabled": true,
+      "watch": ["docs/specs/"],
+      "require": ["review.md"],
+      "exclude": ["README.md"],
+      "message": "{dir} 缺少 {file} —— L/XL 档交付必要件缺失。参见 workflow.md「评审调用契约」。"
     }
   ]
 }

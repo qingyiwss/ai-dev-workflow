@@ -1,4 +1,4 @@
-# spec-workflow 一页流程（v0.4.3）
+# spec-workflow 一页流程（v0.5.0）
 
 > 本文件是 AI 的执行路由 + 人的速查。详细规则见 `templates/` 与 `standards/`。
 > v0.3（2026-12-07）：新增 `standards/` 规范层，补上「实现规范」这条轴的输入；提交前检查改用可运行的 `standards/lib/check.cjs`。
@@ -61,7 +61,7 @@ preset 可选：`generic`（必选）· `python` · `typescript` · `java` · `p
   XL → prd + architecture + adr 落盘 → ✋基座逐条 gate(硬) → 切 module-spec
         → 逐模块走 L 档；一会话一模块；生成链常驻
 分支与门禁（所有档位）：从 main 切 feature|fix|hotfix/<spec_id>-<slug>；一个原子任务一次提交；
-  提交前跑 `node <本 skill 目录>/standards/lib/check.cjs --diff --staged`（退出码 1 = 有违规）；
+  提交前跑 check.cjs 两遍：`--diff --staged`（查内容）+ `--require-files --staged`（查产物，如 review.md）；退出码 1 = 有违规；
   CI 独立复核。语义对齐仍人工双轴评审。
   说明：S 档改动小，但实测历史中多数改动落在 S/M，门禁若只管 L/XL 等于放过绝大多数。
 执行中发现影响扩大 → 升档，告知用户，已写代码保留补产物。

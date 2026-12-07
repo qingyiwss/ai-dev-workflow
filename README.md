@@ -7,7 +7,7 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.3-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
 [![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%207%20rules-orange.svg)](standards/)
 
@@ -155,10 +155,11 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 ### 零依赖检查器
 
 ```bash
-node standards/lib/check.cjs --diff --staged    # 接 git hook / CI
+node standards/lib/check.cjs --diff --staged           # 代码内容
+node standards/lib/check.cjs --require-files --staged  # 必需产物（如 review.md）
 ```
 
-6 条默认启用 + 1 条可选（`commit-message-format` 默认关闭）。退出码 `0` 无违规 / `1` 有违规。
+7 条默认启用 + 1 条可选（`commit-message-format` 默认关闭）。退出码 `0` 无违规 / `1` 有违规。
 
 **完整说明** → [docs/standards.md](docs/standards.md)：三选一机制、preset 组合、项目规范填写原则、检查器全用法、能力边界。
 

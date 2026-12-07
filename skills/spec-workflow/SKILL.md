@@ -24,8 +24,11 @@ description: 通用 AI 开发工作流入口（规模自适应 S/M/L/XL 判档�
 ## 第 2 步：L/XL 档产物规则
 - spec.md：只写 WHAT/WHY；需求逐条可验证；正文 ≤50 行，超了拆 sub-spec
 - plan.md：只写 HOW；含决策理由；≤80 行。涉及数据模型/配置/IO、多状态实体、外部依赖时，**先答对应模板顶部的 3 个必答问题**；答不清的那一条升级为表格（`templates/field-contract.md`、`state-machine.md`、`error-path.md`）。三问能一句话答完就散文写，不强制成表——表格是升级选项，不是门槛。涉及多用户权限附权限矩阵（可选，单用户/工具类项目可省略）
-- **2.1 方法调用结构**（可选工序，按触发条件）：改动跨 ≥3 层（数据/服务/接口/前端）或涉及 ≥5 个文件、或从零建模块时，在 plan.md 之后、tasks.md 之前产出 `docs/specs/<NNN>-<slug>/call-structure.md`。四层签名（数据层 DDL → 服务层签名 → 路由层逐个出口行为 → 前端 API/类型/页面状态）+ 测试清单 + 验收判据，节点标 `★新增/◇改动`。写法与样本见 `ai-dev-workflow` skill（该 skill 已禁用自动触发，需显式引用）。单文件改动、S 档跳过此步。
+- **2.1 方法调用结构**（可选工序，按触发条件）：改动跨 ≥3 层（数据/服务/接口/前端）或涉及 ≥5 个文件、或从零建模块时，在 plan.md 之后、tasks.md 之前产出 `docs/specs/<NNN>-<slug>/call-structure.md`。四层签名（数据层 DDL → 服务层签名 → 路由层逐个出口行为 → 前端 API/类型/页面状态）+ 测试清单 + 验收判据，节点标 `★新增/◇改动`。写法见 `workflow.md` 的「方法调用结构」节。单文件改动、S 档跳过此步。
 - tasks.md：每项一行动作 + 一行可 run 验收 + 依赖 + 状态（⬜🔶✅）
+- **2.2 确认编码规范存在**（L/XL 实现前）：检查项目根有 `CODING_STANDARDS.md`。
+  没有 → 从 `../../../standards/CODING_STANDARDS.md` 模板生成一份，**按现有代码填现状**（不是发明规则）。
+  项目的 `AGENTS.md` 与本目录的分层 `AGENTS.md` 由 agent 自动加载，无需手动读。
 - **review.md：L/XL 交付必要件**，缺失不得把 spec 置 ✅。最小结构三节：① spec 每条需求 → 实现位置 + 测试证据 ② 三问/三表逐格核对 ③ 结论（通过 / 遗留项 / 不通过）。评审不是可选仪式，是唯一会读三表的环节——跳过它，契约就没人验收
 - 文档三形态：能从代码推导的不手写（schema/OpenAPI 由生成链维护）；只手写意图、契约、语义、决策
 - 每次实现前调 drift-check；实现与受影响文档同批更新
@@ -34,4 +37,9 @@ description: 通用 AI 开发工作流入口（规模自适应 S/M/L/XL 判档�
 执行中发现影响面扩大 → 停下告知用户并升档；已写代码保留，按新档补产物，不回滚。
 
 ## 评审调用契约
-实现完成后做双轴评审：① 实现规范 ② spec 逐条对齐。产物固定为 `docs/specs/<NNN>-<slug>/review.md`，缺它视为未完成。若未安装专用 code-review skill：按 workflow.md 的降级自检清单执行，结论落盘 review.md。
+实现完成后做双轴评审：**① 实现规范 ② spec 逐条对齐**。产物固定为 `docs/specs/<NNN>-<slug>/review.md`，缺它视为未完成。
+
+轴一的规范来源按优先级：项目 `CODING_STANDARDS.md` → 项目/分层 `AGENTS.md`（已自动加载）→ 都没有则从 `standards/` 模板生成。
+**只审机器判不了的部分**；格式/命名/类型/简单模式由 linter 与 `../../standards/lib/check.cjs` 覆盖。
+
+若未安装专用 code-review skill：按 `workflow.md` 的降级自检清单执行，结论落盘 review.md。

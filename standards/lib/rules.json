@@ -1,0 +1,75 @@
+{
+  "_comment": [
+    "standards-check 的默认规则集。",
+    "本文件不含任何绝对路径，可随项目分发。",
+    "项目可在 ./coding-standards.local.json 中追加或覆盖（同 id 覆盖）。"
+  ],
+  "version": 1,
+  "rules": [
+    {
+      "id": "blind-sleep",
+      "name": "禁止盲等",
+      "kind": "blindSleep",
+      "enabled": true,
+      "minSeconds": 10,
+      "message": "检测到等待 ≥ {n}s 且前后无可观测检查。改成可观测轮询（数文件/判大小/等进程退出），或用后台任务等待。"
+    },
+    {
+      "id": "root-path-write",
+      "name": "禁止把文件写到盘根",
+      "kind": "rootPathWrite",
+      "enabled": true,
+      "message": "拒绝把文件写到盘根 {path}。临时产物进 .tmp 或系统临时目录。"
+    },
+    {
+      "id": "destructive-without-dryrun",
+      "name": "删除项目/用户目录前必须先 DryRun",
+      "kind": "destructiveDelete",
+      "enabled": true,
+      "dangerWords": ["Remove-Item", "rm -rf"],
+      "safeWords": [
+        "DryRun", "WhatIf",
+        "TEMP", "Tmp", ".tmp",
+        "node_modules", "\\dist", "\\build", "__pycache__",
+        ".cache", "cache", "backup", ".bak"
+      ],
+      "message": "检测到可能删除共享资源的操作，且命令里没有 DryRun/WhatIf 也无临时目录豁免。先确认无依赖再执行。"
+    },
+    {
+      "id": "no-explicit-any",
+      "name": "禁止显式 any（TypeScript）",
+      "kind": "regex",
+      "enabled": true,
+      "scope": "diff",
+      "pattern": ":\\s*any\\b",
+      "message": "检测到显式 any，改用具体类型或 unknown。"
+    },
+    {
+      "id": "no-console-log",
+      "name": "禁止遗留 console.log",
+      "kind": "regex",
+      "enabled": true,
+      "scope": "diff",
+      "pattern": "console\\.log\\(",
+      "message": "检测到 console.log，提交前应移除或改用项目 logger。"
+    },
+    {
+      "id": "no-commit-debugger",
+      "name": "禁止提交调试语句",
+      "kind": "regex",
+      "enabled": true,
+      "scope": "diff",
+      "pattern": "^\\s*(debugger\\s*;|import\\s+pdb\\s*;|breakpoint\\(\\))",
+      "message": "检测到调试断点语句，提交前必须移除。"
+    },
+    {
+      "id": "commit-message-format",
+      "name": "提交信息遵循 Conventional Commits",
+      "kind": "regex",
+      "enabled": false,
+      "scope": "commit",
+      "pattern": "^(feat|fix|docs|style|refactor|perf|test|build|ci|chore)(\\(.+\\))?: .+",
+      "message": "提交信息应形如 feat(scope): 描述。当前：{value}"
+    }
+  ]
+}

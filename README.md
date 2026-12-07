@@ -7,9 +7,9 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
-[![Standards](https://img.shields.io/badge/standards-7%20rules-orange.svg)](standards/)
+[![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%207%20rules-orange.svg)](standards/)
 
 <br />
 
@@ -122,7 +122,28 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 
 评审的第 ① 轴是「实现规范」，但原本没有输入——不知道规范从哪来、长什么样。
 
-`standards/` 提供四层结构：
+### 规范是可拔插的（三选一）
+
+| 方式 | 适用 | 我们做什么 |
+|---|---|---|
+| **A. 用我们的 preset** | 新项目、无既有规范 | 按技术选型推荐 preset，生成 `CODING_STANDARDS.md` |
+| **B. 用你自己的规范** | 公司规范 / 团队 wiki / 既有文件 | **只确认位置，不改写一个字** |
+| **C. 暂不设技术规范** | 试验项目、一次性脚本 | 只有行为准则，明确告知代价 |
+
+**C 是合法选项** —— 本项目不强制任何规范。
+
+### 6 个 preset，均基于成熟标准
+
+| preset | 上游标准 |
+|---|---|
+| `generic` | RFC 2119 + Stack Overflow 2026 官方指南（**必选**） |
+| `python` | PEP 8 + Google Python Style Guide |
+| `typescript` | Airbnb JS/TS Style Guide（148k★） |
+| `java` | 阿里巴巴 Java 开发手册（黄山版） |
+| `postgres` | Supabase Postgres Best Practices |
+| `web-ui` | Web Interface Guidelines + Vercel React |
+
+### 四层加载结构
 
 | 层 | 位置 | 加载时机 |
 |---|---|---|
@@ -131,15 +152,15 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 | 分层 | `<项目>/src/<模块>/AGENTS.md` | 读写该目录后 |
 | 规范 | `<项目>/CODING_STANDARDS.md` | 评审时 + 人读 |
 
-配套一个**零依赖检查器**（7 条规则，正则级）：
+### 零依赖检查器
 
 ```bash
 node standards/lib/check.cjs --diff --staged    # 接 git hook / CI
 ```
 
-退出码 `0` 无违规 / `1` 有违规，可直接串联。
+7 条内置规则，退出码 `0` 无违规 / `1` 有违规。
 
-**完整说明** → [docs/standards.md](docs/standards.md)：四层结构详解、项目规范填写原则、检查器全部用法、规则分层机制、能力边界。
+**完整说明** → [docs/standards.md](docs/standards.md)：三选一机制、preset 组合、项目规范填写原则、检查器全用法、能力边界。
 
 ---
 ## 与主流方案的区别

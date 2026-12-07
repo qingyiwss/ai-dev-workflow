@@ -18,6 +18,58 @@
 
 ---
 
+## 规范来源：三选一
+
+| 方式 | 适用 | 我们做什么 |
+|---|---|---|
+| **A. 用我们的 preset** | 新项目、无既有规范 | 按技术选型推荐 preset，生成 `CODING_STANDARDS.md` |
+| **B. 用你自己的规范** | 公司规范 / 团队 wiki / 既有文件 | **只确认位置，不改写一个字** |
+| **C. 暂不设技术规范** | 试验项目、一次性脚本 | 只有 `AGENTS.md` 的行为准则，明确告知代价 |
+
+**C 是合法选项。** 但必须显式记录，不能因为「忘了写」而变成 C。
+它的代价是：评审轴一空转，跨模块风格可能随代码增长逐步漂移。
+
+---
+
+## 6 个 preset，均基于成熟标准
+
+规范分三类，来源完全不同：
+
+| 类别 | 占比 | 来源 |
+|---|---|---|
+| 通用规范 | ~70% | 成熟标准（PEP 8 / Airbnb / 阿里 P3C / RFC 2119） |
+| 技术栈默认 | ~20% | 语言/框架社区共识 |
+| 项目特有 | ~10% | 只有这个项目知道 |
+
+**preset 解决前两类，第三类永远需要项目自己写。**
+
+| preset | 上游标准 | 适用 |
+|---|---|---|
+| [`generic`](../standards/presets/generic.md) | RFC 2119 + Stack Overflow 2026 官方指南 | 任何项目（**必选**） |
+| [`python`](../standards/presets/python.md) | PEP 8 + Google Python Style Guide | Python 3.10+ |
+| [`typescript`](../standards/presets/typescript.md) | Airbnb JS/TS Style Guide | TS 5+ / JS ES2022+ |
+| [`java`](../standards/presets/java.md) | 阿里巴巴 Java 开发手册（黄山版） | Java 8+ |
+| [`postgres`](../standards/presets/postgres.md) | Supabase Postgres Best Practices | PostgreSQL 12+ |
+| [`web-ui`](../standards/presets/web-ui.md) | Web Interface Guidelines + Vercel React | 任何 Web 前端 |
+
+### 组合方式
+
+```
+Python 后端 + PostgreSQL    → generic + python + postgres
+TypeScript 前端 + Web UI    → generic + typescript + web-ui
+Java 后端 + MySQL           → generic + java（阿里手册含 MySQL 章节）
+```
+
+### preset 的写法约定
+
+- 强制等级用 **RFC 2119**（MUST / SHOULD / MAY），不用「请」「尽量」
+- 每条关键规则配**正反例**
+- 标注哪些**可机器检查**（交给 linter，不占人工评审）
+- 摘录上游标准可执行的部分（30-50 条），**不整份搬运**
+
+详见 [presets/README.md](../standards/presets/README.md)。
+
+---
 ## 四层结构
 
 | 层 | 位置 | 内容 | 加载时机 |

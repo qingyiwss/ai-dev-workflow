@@ -84,7 +84,7 @@ standards/
 │   ├── python.md
 │   └── sql.md
 └── lib/
-    ├── check.cjs                  检查器（零依赖单文件，5 条通用规则 + 3 条可选护栏）
+    ├── check.cjs                  检查器（单文件零 npm 依赖，5 条通用规则 + 3 条可选护栏）
     ├── rules.json                 通用规则集（5 条，零绝对路径）
     └── rules.agent-guard.json.example
                                    可选护栏规则集（禁盲等/禁写盘根/禁危险删除）

@@ -1147,18 +1147,28 @@ function main() {
 
   console.log(`standards-check —— 平台无关的规则检查器
 
-检查模式：
-  node ${path.basename(__filename)} --cmd "<命令>"        检查单条命令
-  node ${path.basename(__filename)} --session <路径>      检查一次会话的工具调用
-  node ${path.basename(__filename)} --all [根目录]        扫全部历史的工具调用
+═══ 核心模式：任何项目都能用 ═══
+
   node ${path.basename(__filename)} --diff [--staged]     检查 git diff / 文件内容
                               [--range A..B] [--file 路径]
   node ${path.basename(__filename)} --require-files [--staged|--range A..B]
                                                           检查必需产物是否存在
                                                           （如 spec 目录的 review.md）
+  node ${path.basename(__filename)} --consistency          发版一致性：版本号四处是否同步、
+                                                          变更记录是否落后、文档参数是否有效
+  node ${path.basename(__filename)} --sources              列出规则来源与启用状态
 
-诊断模式：
-  node ${path.basename(__filename)} --sources             列出规则来源与启用状态
+═══ 进阶模式：需要 agent 会话文件 ═══
+
+  这三个模式读取 agent 的会话记录（.jsonl / .zstd），用于审计「规则到底有没有被遵守」。
+  如果你的 agent 不产生这类文件，它们对你不可用——不影响上面四个模式。
+
+  node ${path.basename(__filename)} --cmd "<命令>"        检查单条命令（不需要会话文件）
+  node ${path.basename(__filename)} --session <路径>      检查一次会话的工具调用
+  node ${path.basename(__filename)} --all [根目录]        扫全部历史的工具调用
+
+═══ 诊断模式 ═══
+
   node ${path.basename(__filename)} --injections <路径>   某会话加载了哪些指令文件
   node ${path.basename(__filename)} --injections --all    全部会话的指令源加载统计
   node ${path.basename(__filename)} --injections <路径> --expect <子串>
@@ -1172,7 +1182,7 @@ function main() {
   本机  $STANDARDS_LOCAL 或 ./coding-standards.local.json   含本机路径，不入库
   同 id 时本机覆盖通用。
 
-退出码：0 无违规/断言通过 / 1 有违规/断言失败 / 2 参数或配置错误`);
+退出码：0 通过 / 1 有违规 / 2 参数或配置错误 / 3 有跳过项（无从验证≠验证通过）`);
 }
 
 if (require.main === module) main();

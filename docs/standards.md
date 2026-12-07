@@ -160,7 +160,7 @@ chmod +x .git/hooks/pre-commit
 ---
 ## 可执行的检查器
 
-`standards/lib/check.cjs` —— 零依赖单文件。
+`standards/lib/check.cjs` —— 单文件，零 npm 依赖（只用 Node 内置模块）。
 
 ### 内置规则
 
@@ -317,7 +317,7 @@ standards/
 │   ├── python.md
 │   └── sql.md
 └── lib/
-    ├── check.cjs                  检查器（零依赖单文件）
+    ├── check.cjs                  检查器（单文件，零 npm 依赖）
     └── rules.json                 规则集
 ```
 

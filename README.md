@@ -2,12 +2,23 @@
 
 > **规模自适应的 AI 开发工作流** —— 从改一行到建一套系统，同一个流程，不同的深度。
 
-纯 Markdown，零依赖，零 CLI。兼容任何支持 `AGENTS.md` / `CLAUDE.md` 生态的编码 agent。
+**核心是三份 Markdown**：3 个 skill + 一页流程 + 11 个模板，复制即用，不需要任何工具链。
+另附一个**可选**的单文件检查器（Node 内置模块，零 npm 依赖），把「提交前检查」变成机器判定。
+
+### 你只需要什么
+
+| 只要… | 复制这些 | 需要 Node |
+|---|---|---|
+| **流程** | `skills/` + `workflow.md` + `templates/` | ❌ 不需要 |
+| **流程 + 编码规范** | 再加 `standards/`（6 个 preset + 配置模板） | ❌ 不需要 |
+| **流程 + 提交前自动检查** | 再加 `standards/lib/check.cjs` | ✅ 需要 |
+
+兼容任何支持 `AGENTS.md` / `CLAUDE.md` 生态的编码 agent。
 
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.6.1-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
 [![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%205%20rules-orange.svg)](standards/)
 
@@ -152,7 +163,7 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 | 分层 | `<项目>/src/<模块>/AGENTS.md` | 读写该目录后 |
 | 规范 | `<项目>/CODING_STANDARDS.md` | 评审时 + 人读 |
 
-### 零依赖检查器
+### 检查器（零 npm 依赖）
 
 ```bash
 node standards/lib/check.cjs --diff --staged           # 代码内容
@@ -169,7 +180,7 @@ node standards/lib/check.cjs --require-files --staged  # 必需产物（如 revi
 |  | Spec Kit | Kiro | BMAD | **ai-dev-workflow** |
 |---|:---:|:---:|:---:|:---:|
 | 流程规模自适应 | ✗ 固定 | ✗ 固定 | 部分 | **✓ S/M/L/XL** |
-| 安装形态 | CLI | 独立 IDE | npm/plugin | **纯 Markdown，复制即用** |
+| 安装形态 | CLI | 独立 IDE | npm/plugin | **复制 Markdown 即用**（检查器可选） |
 | 依赖特定工具链 | 指令集绑定 | 强绑定 | 中等 | **无** |
 | 处理「文档很全但 AI 做不对」 | 部分 | 部分 | ✗ | **✓ 三问 + 按需成表** |
 | 确认机制 | 逐阶段 gate | hunk 级批准 | story 状态机 | **AI 自报 + 逐条反问** |

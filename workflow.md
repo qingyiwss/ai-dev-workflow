@@ -1,8 +1,8 @@
-# spec-workflow 一页流程（v0.3）
+# spec-workflow 一页流程（v0.4.3）
 
 > 本文件是 AI 的执行路由 + 人的速查。详细规则见 `templates/` 与 `standards/`。
 > v0.3（2026-12-07）：新增 `standards/` 规范层，补上「实现规范」这条轴的输入；提交前检查改用可运行的 `standards/lib/check.cjs`。
-> v0.2（2026-12-06）：方法调用结构并入 L 档 plan 之后。
+> v0.2（2026-12-06）：方法调用结构并入 L 档 plan 之后。本文件随 VERSION 同步，变更明细见 README。
 > 本 skill 自包含：不依赖本 skill 目录之外的文件，也不绑定任何 agent 平台或机器路径。
 
 ## 项目初始化（新项目第一步，不占档位）

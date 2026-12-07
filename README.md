@@ -7,7 +7,7 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.4.3-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
 [![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%207%20rules-orange.svg)](standards/)
 
@@ -234,6 +234,26 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 
 ## 变更记录
 
+### v0.4.3（2026-12-07）
+
+- **补齐 `docs/specs/000-mvp/review.md`**：项目自身缺失的 L 档必要件（迟到四个版本）
+- **版本号四处统一**：VERSION / README 徽章 / workflow.md 头 / snippet 首行
+- **修复 README 版本历史断档**：v0.4.1 / v0.4.2 未记录
+- **`review.md` 改为逐条实测**：所有数字从文件系统测量，不沿用文档里的旧值
+
+### v0.4.2（2026-12-07）
+
+- 清理 `drift-check` 对 `gate_check`（从未存在）的引用
+- 移除项目特定遗留：`latest-*.json` 规则、证据 24h 时效
+- 新增「与提交门禁的关系」节，明确机械判定与语义对账的分工
+
+### v0.4.1（2026-12-07）
+
+- 修复 preset 命名矛盾（generic 与 typescript 对 camelCase 判断相反）
+- 修复文档漂移（变更记录停在 v0.3、硬编码行数、规则数表述）
+- 修复检查器可绕过（`backup`/`cache` 被放行、`rm -rf` 不检出、`$env:TEMP` 误拦）
+- 规则表拆为运行时护栏 / 代码风格两类
+
 ### v0.4（2026-12-07）
 
 - **规范改为可拔插 preset**：`standards/conventions/` → `standards/presets/`，六个包全部基于成熟标准
@@ -271,14 +291,27 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 
 ## 来源与署名
 
-本项目全部内容为本项目原创，以 MIT 发布，版权归 WEI SONGSHAN。
+**本项目原创部分**：skills / templates / workflow.md / standards 的体系设计与检查器代码，以 MIT 发布，版权归 WEI SONGSHAN。
+
+**第三方内容**：`standards/presets/` 是上游标准的可执行摘录，上游权利归原作者，详见「许可」节的对照表。
 
 ---
 ## 许可
 
-项目原创部分以 [MIT](LICENSE) 发布。
+**本项目原创部分**（skills / templates / workflow.md / standards 的体系设计与检查器代码）以 [MIT](LICENSE) 发布，版权归 WEI SONGSHAN。
 
-第三方裁剪组件的上游权利归原作者，见上节。
+**standards/presets/ 各文件是上游标准的可执行摘录**，非原创：
+
+| preset | 上游标准 | 上游许可 |
+|---|---|---|
+| `generic` | RFC 2119、Stack Overflow 博客 | RFC 公开标准 / 博客内容归原作者 |
+| `python` | PEP 8、Google Python Style Guide | PSF / Google（CC BY 3.0） |
+| `typescript` | Airbnb JavaScript Style Guide | MIT |
+| `java` | 阿里巴巴 Java 开发手册 | 阿里（协议见 p3c 仓库） |
+| `postgres` | Supabase Postgres Best Practices | MIT |
+| `web-ui` | Web Interface Guidelines、Vercel Agent Skills | MIT |
+
+摘录不等于转载：各 preset 只提取可执行要点并重写表述，但**上游标准的原始权利仍归其作者**。若上游许可与本项目 MIT 冲突，以上游为准。
 
 ---
 

@@ -15,6 +15,8 @@
 
 **目录** · [它解决什么](#它解决什么) · [核心机制](#核心机制) · [三十秒上手](#三十秒上手) · [四档判档](#四档判档) · [编码规范体系](#编码规范体系) · [与主流方案的区别](#与主流方案的区别) · [目录结构](#目录结构) · [设计立场](#设计立场) · [已知限制](#已知限制) · [变更记录](#变更记录)
 
+**深入阅读** · [编码规范详解](docs/standards.md) · [目录与文件职责](docs/structure.md)
+
 ---
 
 ## 它解决什么
@@ -116,74 +118,30 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 
 ## 编码规范体系
 
-> v0.3 新增。解决「规范写了但没生效」的问题。
+> **规范写了但没生效？** 这一层解决的就是它。
 
-### 为什么需要
+评审的第 ① 轴是「实现规范」，但原本没有输入——不知道规范从哪来、长什么样。
 
-评审是双轴的：**① 实现规范 ② spec 逐条对齐**。
+`standards/` 提供四层结构：
 
-但第 ① 轴原本**没有输入**——工作流说「要审规范」，从没说过规范从哪来、长什么样。
+| 层 | 位置 | 加载时机 |
+|---|---|---|
+| 全局 | agent 用户级指令文件 | 每轮 |
+| 项目 | `<项目>/AGENTS.md` | 每轮 |
+| 分层 | `<项目>/src/<模块>/AGENTS.md` | 读写该目录后 |
+| 规范 | `<项目>/CODING_STANDARDS.md` | 评审时 + 人读 |
 
-### 四层结构
-
-| 层 | 位置 | 内容 | 加载时机 |
-|---|---|---|---|
-| **全局** | agent 的用户级指令文件 | 编码行为准则（简洁、精准改动、目标驱动） | 每轮 |
-| **项目** | `<项目>/AGENTS.md` | 项目铁律 3-5 条 | 每轮 |
-| **分层** | `<项目>/src/<模块>/AGENTS.md` | 该层特有约束 | 读写该目录后 |
-| **规范** | `<项目>/CODING_STANDARDS.md` | 完整规范（详细版） | 评审时 + 人读 |
-
-**关键设计**：分层按需加载，避免「规则越多、每条遵守率越低」。
-
-### 快速建立项目规范
+配套一个**零依赖检查器**（7 条规则，正则级）：
 
 ```bash
-# 1. 复制模板到项目根
-cp standards/CODING_STANDARDS.md <你的项目>/
-
-# 2. 按「现有代码」填写，不是发明规则
-#    先统计：grep -rn "raise .*Error" src/ | head -20
-#    再写：  "领域异常命名 <概念>Error" 现状：3/3 模块遵守
-
-# 3. 可选：装 pre-commit hook
-echo 'node standards/lib/check.cjs --diff --staged' > .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
+node standards/lib/check.cjs --diff --staged    # 接 git hook / CI
 ```
 
-### 可执行的检查器
+退出码 `0` 无违规 / `1` 有违规，可直接串联。
 
-`standards/lib/check.cjs` —— 零依赖单文件，7 条内置规则：
-
-| 规则 | 检查什么 |
-|---|---|
-| `blind-sleep` | 等待 ≥10s 且无观测（盲等） |
-| `root-path-write` | 文件写到盘根 |
-| `destructive-without-dryrun` | 危险删除且无 DryRun |
-| `no-explicit-any` | TypeScript 显式 any |
-| `no-console-log` | 遗留 console.log |
-| `no-commit-debugger` | 调试断点语句 |
-| `commit-message-format` | Conventional Commits（默认关） |
-
-**四种用法**：
-
-```bash
-node standards/lib/check.cjs --cmd "Start-Sleep -Seconds 60"    # 检查单条命令
-node standards/lib/check.cjs --diff --staged                     # 检查暂存区（接 git hook）
-node standards/lib/check.cjs --diff --file src/a.ts              # 检查单个文件
-node standards/lib/check.cjs --sources                           # 列出规则来源
-```
-
-**退出码语义**：`0` 无违规 / `1` 有违规 / `2` 参数或配置错误 —— 可直接接 CI。
-
-### 规则分层，不绑机器
-
-```
-standards/lib/rules.json              ← 通用规则（零绝对路径，随仓库分发）
-./coding-standards.local.json         ← 项目私有规则（同 id 覆盖通用）
-```
+**完整说明** → [docs/standards.md](docs/standards.md)：四层结构详解、项目规范填写原则、检查器全部用法、规则分层机制、能力边界。
 
 ---
-
 ## 与主流方案的区别
 
 |  | Spec Kit | Kiro | BMAD | **ai-dev-workflow** |
@@ -201,40 +159,17 @@ standards/lib/rules.json              ← 通用规则（零绝对路径，随�
 ## 目录结构
 
 ```
-.
-├── skills/
-│   ├── spec-workflow/SKILL.md      # 入口：冷启动续作 + 四档判档 + 确认协议
-│   ├── drift-check/SKILL.md        # 防漂移：实现前后各一次
-│   └── ai-dev-workflow/            # 工序组件（禁用自动触发）：方法调用结构
-│
-├── templates/                      # 11 个模板
-│   ├── spec.md  plan.md  tasks.md           # 特性层
-│   ├── field-contract.md                    # ★ 数据/配置契约
-│   ├── state-machine.md                     # ★ 状态转换
-│   ├── error-path.md                        # ★ 异常路径
-│   ├── permission-matrix.md                 # 可选：多用户系统
-│   ├── prd.md  architecture.md  module-spec.md   # 全局/模块层
-│   └── adr.md                               # 决策记录
-│
-├── standards/                      # ★ v0.3 规范层
-│   ├── README.md                   #   体系总纲（四层结构）
-│   ├── CODING_STANDARDS.md         #   项目规范模板
-│   ├── PROJECT_AGENTS.template.md  #   项目指令模板（含分层写法）
-│   ├── conventions/                #   语言默认约定
-│   │   ├── typescript.md
-│   │   ├── python.md
-│   │   └── sql.md
-│   └── lib/
-│       ├── check.cjs               #   检查器（零依赖单文件）
-│       └── rules.json              #   规则集
-│
-├── workflow.md                     # 一页流程：三问 + 双轴评审 + 实现环节
-├── AGENTS.md.snippet               # 6 行，粘贴即用
-└── docs/specs/000-mvp/             # 本项目用自己开发的记录（狗粮）
+├── skills/            spec-workflow（入口）· drift-check（防漂移）· ai-dev-workflow（工序）
+├── templates/         11 个模板：spec/plan/tasks + 三张契约表 + prd/architecture/adr
+├── standards/    ★    规范层：体系总纲 · 项目模板 · 3 语言约定 · 可执行检查器
+├── workflow.md        一页流程：三问 + 双轴评审 + 实现环节
+├── AGENTS.md.snippet  6 行，粘贴即用
+└── docs/              详细文档 + 本项目自身的开发记录（狗粮）
 ```
 
----
+各目录职责与文件清单 → [docs/structure.md](docs/structure.md)
 
+---
 ## 设计立场
 
 这五条是硬约束，不是风格偏好（详见 [CONTRIBUTING.md](CONTRIBUTING.md)）：

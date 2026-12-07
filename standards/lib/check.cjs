@@ -189,9 +189,32 @@ const KINDS = {
     for (const c of calls) {
       const text = String(c.args?.command ?? c.args?.cmd ?? '');
       if (!text) continue;
-      if (!danger.some((d) => text.includes(d))) continue;
-      if (!/-Recurse/i.test(text)) continue;
-      if (safe.some((s) => text.includes(s))) continue;
+      const hitDanger = danger.find((d) => text.includes(d));
+      if (!hitDanger) continue;
+      // 只有 Remove-Item 需要 -Recurse 才算删目录树；rm -rf 本身就是递归删除
+      const needsRecurse = /Remove-Item/i.test(hitDanger);
+      if (needsRecurse && !/-Recurse/i.test(text)) continue;
+
+      // ⚠️ 2026-12-07 修复：原实现用 text.includes(safeWord) 做纯子串匹配，
+      //    rm -rf ./backup 因含 "backup" 就被放行。改为「路径段」匹配：
+      //    safeWord 必须作为完整路径段出现（前后是分隔符或边界）。
+      const isSafeSegment = (word) => {
+        // 环境变量类豁免（$env:TEMP / %TEMP% / DryRun 等）按原样子串判断。
+        // ⚠️ 2026-12-07 修复：原正则 /^[$%].*[$%]$/ 要求首尾都是 $ 或 %，
+        //    $env:TEMP 结尾是 P 不匹配，落到路径分支后被分隔符要求卡住 → 误拦。
+        //    改为「以 $ 或 % 开头即为环境变量类」，以及 DryRun/WhatIf 特殊词。
+        if (/^[$%]/.test(word) || /^(DryRun|WhatIf)$/i.test(word)) {
+          return text.includes(word);
+        }
+        // 路径类豁免：必须作为独立路径段出现
+        const esc = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const segRe = new RegExp(
+          `(?:^|[\\\\/\\s"'=])${esc.replace(/^[\\\\/]+|[\\\\/]+$/g, '')}(?:[\\\\/\\s"']|$)`,
+          'i',
+        );
+        return segRe.test(text);
+      };
+      if (safe.some(isSafeSegment)) continue;
 
       // 清理后同名重建：Remove-Item X -Recurse ... 后面又有 New-Item X / mkdir X
       const hasRebuild = /(New-Item[\s\S]{0,200}(Directory|Folder))|(mkdir\s)/i.test(text);

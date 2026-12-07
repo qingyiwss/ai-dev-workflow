@@ -46,10 +46,18 @@
 
 ### 示例
 
+本节只约束**跨语言原则**，不规定大小写风格（那是语言 preset 的事）。
+
 ```
-✅ get_user_by_id(user_id)          概念清晰，命名完整
-❌ getUserById(uid)                 混用 camelCase，缩写非公认
+✅ calculate_order_total(items)     名字能读出「算什么」
+❌ calc(x, y, z)                    名字需要猜，参数无含义
+
+✅ fetch_user(user_id)              缩写 user_id 是公认的
+❌ fetch_usr(uid)                   usr / uid 非公认缩写
 ```
+
+> **大小写风格由语言 preset 决定**：`python` 用 `snake_case`，`typescript` 用 `camelCase`，
+> `java` 用 `lowerCamelCase`。本 preset 不与之冲突。
 
 ---
 
@@ -61,16 +69,22 @@
 - 错误信息包含足够定位问题的上下文（ID、参数值、期望值）
 
 ### MUST NOT
-- 捕获异常后静默忽略（空 catch / 空 except）
-- 捕获宽泛的异常类型后不区分处理（`except Exception` 后直接 return）
+- 捕获异常后静默忽略（空的 catch / except 块）
+- 捕获宽泛的异常类型后不区分处理（捕获所有异常后直接返回空值）
 
-### 示例
+### 示例（伪代码，语言无关）
 
 ```
-✅ raise ValueError(f"order_id 必须是正整数，收到 {order_id!r}")
-❌ raise ValueError("invalid input")
-❌ except Exception: pass
+✅ 抛出 "order_id 必须是正整数，收到 -1"
+❌ 抛出 "invalid input"
+
+✅ 捕获 DataAccessError → 记录并转换为 OrderSaveError
+❌ 捕获所有异常 → 静默忽略
+❌ 捕获所有异常 → 直接返回 null
 ```
+
+> 具体语法见语言 preset：`python` 用 `raise ValueError(...)` / `except`，
+> `typescript` 用 `throw new Error(...)` / `catch`，`java` 用 `throw new IllegalArgumentException(...)`。
 
 ---
 

@@ -137,17 +137,31 @@ chmod +x .git/hooks/pre-commit
 
 `standards/lib/check.cjs` —— 零依赖单文件。
 
-### 内置 7 条规则
+### 内置规则分两类
+
+检查器里混着两类东西，用途完全不同：
+
+**① 运行时护栏** —— 防止 agent 做出危险操作，与代码质量无关
 
 | 规则 | 检查什么 | 默认 |
 |---|---|---|
 | `blind-sleep` | 等待 ≥10s 且无观测（盲等） | 启用 |
 | `root-path-write` | 文件写到盘根 | 启用 |
 | `destructive-without-dryrun` | 危险删除且无 DryRun | 启用 |
+
+**② 代码风格** —— 静态检查，接 git hook 用
+
+| 规则 | 检查什么 | 默认 |
+|---|---|---|
 | `no-explicit-any` | TypeScript 显式 any | 启用 |
 | `no-console-log` | 遗留 console.log | 启用 |
 | `no-commit-debugger` | 调试断点语句 | 启用 |
-| `commit-message-format` | Conventional Commits | 关闭 |
+| `commit-message-format` | Conventional Commits | **关闭** |
+
+**为什么混在一起**：两类都由同一个入口触发（提交前跑一次），分开成两个工具会让使用者多记一个命令。
+但用途不同——护栏是「别做危险动作」，风格是「代码要整齐」。如果你只想要其中一类，在 `rules.json` 里关掉另一类即可。
+
+合计 **6 条默认启用 + 1 条可选**。
 
 ### 四种用法
 

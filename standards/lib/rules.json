@@ -27,11 +27,18 @@
       "kind": "destructiveDelete",
       "enabled": true,
       "dangerWords": ["Remove-Item", "rm -rf"],
+      "_safeWordsNote": [
+        "只保留「确凿可重建」的路径。移除 backup/.bak/cache —— 它们与普通目录风险相同，",
+        "用子串放行等于给 rm -rf ./backup 开后门（2026-12-07 评测发现）。",
+        "判定方式见 check.cjs：safeWords 必须是路径段，不是任意子串。"
+      ],
       "safeWords": [
         "DryRun", "WhatIf",
-        "TEMP", "Tmp", ".tmp",
-        "node_modules", "\\dist", "\\build", "__pycache__",
-        ".cache", "cache", "backup", ".bak"
+        "$env:TEMP", "$env:TMP", "%TEMP%",
+        "/tmp/", "/var/tmp/",
+        "node_modules", "__pycache__", ".pytest_cache",
+        "/dist/", "/build/", "/target/",
+        "/.tmp/"
       ],
       "message": "检测到可能删除共享资源的操作，且命令里没有 DryRun/WhatIf 也无临时目录豁免。先确认无依赖再执行。"
     },

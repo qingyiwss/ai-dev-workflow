@@ -158,7 +158,7 @@ cat AGENTS.md.snippet >> <你的项目>/AGENTS.md
 node standards/lib/check.cjs --diff --staged    # 接 git hook / CI
 ```
 
-7 条内置规则，退出码 `0` 无违规 / `1` 有违规。
+6 条默认启用 + 1 条可选（`commit-message-format` 默认关闭）。退出码 `0` 无违规 / `1` 有违规。
 
 **完整说明** → [docs/standards.md](docs/standards.md)：三选一机制、preset 组合、项目规范填写原则、检查器全用法、能力边界。
 
@@ -205,7 +205,7 @@ node standards/lib/check.cjs --diff --staged    # 接 git hook / CI
 
 **③ 文档越短遵守率越高**
 
-指令诅咒：spec ≤50 行、plan ≤80 行、skill 正文 ≤100 行、snippet ≤10 行。
+指令诅咒：spec ≤50 行、plan ≤80 行、snippet ≤10 行；skill 正文行数上限见 `workflow.md` 的「预算与警戒线」节（随版本变化，不在此硬编码）。
 
 > 实测依据：文件越长，模型对**每一条**的遵守率越低。
 
@@ -233,6 +233,19 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 ---
 
 ## 变更记录
+
+### v0.4（2026-12-07）
+
+- **规范改为可拔插 preset**：`standards/conventions/` → `standards/presets/`，六个包全部基于成熟标准
+  - `generic`（RFC 2119 必选）· `python`（PEP 8）· `typescript`（Airbnb）· `java`（阿里 P3C）· `postgres`（Supabase）· `web-ui`（Web Interface Guidelines）
+- **规范来源三选一**：用我们的 preset / 用你自己的 / 暂不设（C 是合法选项，需显式记录代价）
+- **项目初始化扩为三步**：技术选型 → 选规范来源 → 建 `AGENTS.md`
+- **实现环节改 S/M/L/XL 通用**：新增三态规范要求表；提交门禁从 M/L/XL 扩大到所有档位
+
+#### 修复（评测发现）
+
+- **preset 命名矛盾**：`generic` 曾把 `getUserById` 判为错误（混用 camelCase），与 `typescript` 的 MUST 冲突。改为只约束跨语言原则，大小写风格交给语言 preset
+- **检查器可绕过**：`destructive-without-dryrun` 的 `safeWords` 曾含 `backup`/`.bak`/`cache`，`rm -rf ./backup` 会被放行。改为路径段匹配 + 移除危险词 + `rm -rf` 不再要求 `-Recurse`
 
 ### v0.3（2026-12-07）
 

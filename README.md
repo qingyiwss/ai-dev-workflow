@@ -18,7 +18,7 @@
 <br />
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.6.1-blue.svg)](VERSION)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](VERSION)
 [![Skills](https://img.shields.io/badge/skills-3-green.svg)](skills/)
 [![Standards](https://img.shields.io/badge/standards-6%20presets%20%2B%205%20rules-orange.svg)](standards/)
 
@@ -245,6 +245,27 @@ spec 尾部强制 AI 自报表，逐条反问确认。
 ---
 
 ## 变更记录
+
+### v0.7.0（2026-12-07）
+
+**确认形式按工具可用性降级。** 工作流原本只规定「要确认」，没规定「用什么形式」。
+「逐条问答」四个字，用一段结论代替也算 —— 但那不是确认，是把决定权拿走了。
+
+三层降级：
+
+| 环境 | 做法 |
+|---|---|
+| ① 有结构化问答工具（如 DSH `ask_user_question`） | 给 2-4 个选项，按钮式 |
+| ② 没有 | 回复末尾列编号「待确认清单」，等用户逐条回 |
+| ③ **禁止** | 用一段结论代替提问（"我理解你是要 X，那么继续了"） |
+
+**判据统一**：用户能不能逐条驳回。形式可变，效果不可降。
+
+**为什么不写死「必须弹窗」**：这是通用开源项目，Claude Code / Cursor 未必有该工具，
+写死会让工作流在那些环境里无法执行。
+
+同步：`workflow.md` 加 4 行（从「实现环节」压缩 8 行腾空间，最终 139 行 ≤150）；
+`skills/spec-workflow/SKILL.md` 第 1.5 步同步加一条（47 行 ≤60）。
 
 ### v0.6.1（2026-12-07）
 

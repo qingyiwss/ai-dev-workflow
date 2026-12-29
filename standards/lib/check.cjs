@@ -578,44 +578,116 @@ function checkCalls(calls, rules) {
  */
 const CONTENT_KINDS = new Set(['regex', 'forbiddenPattern']);
 
-function checkContent(text, rules) {
+/**
+ * 解析 unified diff，只提取 `+` 新增行及其在新文件中的 1-based 行号与路径。
+ * 忽略 `-` 删除行、上下文行以及 `\ No newline at end of file`。
+ */
+function parseDiffAdditions(diffText) {
+  const entries = [];
+  const lines = String(diffText ?? '').split('\n');
+  let currentFile = null;
+  let lineNo = null;
+
+  for (const line of lines) {
+    if (line.startsWith('diff --git ')) {
+      currentFile = null;
+      lineNo = null;
+      continue;
+    }
+    if (line.startsWith('+++ ')) {
+      const target = line.slice(4).trim();
+      if (target === '/dev/null') {
+        currentFile = null;
+      } else if (target.startsWith('b/')) {
+        currentFile = target.slice(2);
+      } else {
+        currentFile = target;
+      }
+      continue;
+    }
+    if (line.startsWith('@@ ')) {
+      const m = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(line);
+      lineNo = m ? Number(m[1]) : null;
+      continue;
+    }
+    if (lineNo === null || currentFile === null) continue;
+    if (line.startsWith('+') && !line.startsWith('+++ ')) {
+      entries.push({ file: currentFile, lineNo, text: line.slice(1) });
+      lineNo += 1;
+    } else if (line.startsWith(' ')) {
+      lineNo += 1;
+    }
+    // '-' 删除行与 '\ No newline at end of file' 既不发出也不递增新文件行号
+  }
+  return entries;
+}
+
+function matchesExclude(filePath, patterns) {
+  if (!Array.isArray(patterns) || !patterns.length) return false;
+  const norm = String(filePath).replace(/\\/g, '/').replace(/^\.\//, '');
+  return patterns.some((raw) => {
+    const p = String(raw).replace(/\\/g, '/').replace(/^\.\//, '');
+    if (!p) return false;
+    if (norm === p) return true;
+    const prefix = p.endsWith('/') ? p : `${p}/`;
+    if (norm.startsWith(prefix)) return true;
+    if (norm.endsWith(`/${p}`)) return true;
+    return false;
+  });
+}
+
+function checkContent(text, rules, opts = {}) {
+  const rawText = String(text ?? '');
+  const isDiff = opts.isDiff === true || (opts.isDiff !== false && /^diff --git /m.test(rawText));
+  const entries = isDiff
+    ? parseDiffAdditions(rawText)
+    : rawText.split('\n').map((line, i) => ({ file: opts.file || null, lineNo: i + 1, text: line }));
   const violations = [];
-  const lines = String(text ?? '').split('\n');
+
   for (const rule of rules.rules || []) {
     if (rule.enabled === false) continue;
     if (!CONTENT_KINDS.has(rule.kind)) continue;
     if (rule.scope && rule.scope !== 'content' && rule.scope !== 'commit' && rule.scope !== 'diff') continue;
 
+    const allowedExts = Array.isArray(rule.extensions) && rule.extensions.length
+      ? new Set(rule.extensions.map((e) => String(e).toLowerCase()))
+      : null;
+
+    const filtered = entries.filter((entry) => {
+      if (entry.file === null) return true;
+      if (allowedExts && !allowedExts.has(path.extname(entry.file).toLowerCase())) return false;
+      if (matchesExclude(entry.file, rule.exclude)) return false;
+      return true;
+    });
+
     try {
       if (rule.kind === 'regex' && rule.pattern) {
         const re = new RegExp(rule.pattern);
-        // 逐行报，带行号；跳过 diff 的元数据行
-        lines.forEach((line, i) => {
-          if (/^(diff --git|index |--- |\+\+\+ |@@ )/.test(line)) return;
-          const body = line.startsWith('+') ? line.slice(1) : line;
-          if (re.test(body)) {
+        for (const entry of filtered) {
+          if (re.test(entry.text)) {
+            const loc = entry.file ? `${entry.file}:L${entry.lineNo}` : `L${entry.lineNo}`;
             violations.push({
               rule: rule.id,
               name: rule.name,
-              detail: rule.message.replace('{value}', body.trim().slice(0, 100)),
-              evidence: `L${i + 1}: ${body.trim().slice(0, 120)}`,
+              detail: rule.message.replace('{value}', entry.text.trim().slice(0, 100)),
+              evidence: `${loc}: ${entry.text.trim().slice(0, 120)}`,
             });
           }
-        });
+        }
       } else if (rule.kind === 'forbiddenPattern') {
         for (const p of rule.patterns || []) {
           const re = new RegExp(p, 'i');
-          lines.forEach((line, i) => {
-            if (/^(diff --git|index |--- |\+\+\+ |@@ )/.test(line)) return;
-            const body = line.startsWith('+') ? line.slice(1) : line;
-            if (re.test(body))
+          for (const entry of filtered) {
+            if (re.test(entry.text)) {
+              const loc = entry.file ? `${entry.file}:L${entry.lineNo}` : `L${entry.lineNo}`;
               violations.push({
                 rule: rule.id,
                 name: rule.name,
                 detail: rule.message,
-                evidence: `L${i + 1}: ${body.trim().slice(0, 120)}`,
+                evidence: `${loc}: ${entry.text.trim().slice(0, 120)}`,
               });
-          });
+            }
+          }
         }
       }
     } catch (e) {
@@ -717,13 +789,16 @@ function main() {
   if (argv.includes('--diff')) {
     let text = '';
     let label = '';
+    let opts = {};
     try {
       if (argv.includes('--staged')) {
         label = 'staged';
-        text = require('node:child_process').execSync('git diff --cached', { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+        text = require('node:child_process').execFileSync('git', ['diff', '--cached'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+        opts = { isDiff: true };
       } else if (argOf('--range')) {
         label = `range ${argOf('--range')}`;
-        text = require('node:child_process').execSync(`git diff ${argOf('--range')}`, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+        text = require('node:child_process').execFileSync('git', ['diff', argOf('--range')], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+        opts = { isDiff: true };
       } else if (argOf('--file')) {
         const p = argOf('--file');
         label = `file ${p}`;
@@ -732,6 +807,7 @@ function main() {
           process.exit(2);
         }
         text = fs.readFileSync(p, 'utf8');
+        opts = { file: p, isDiff: false };
       } else {
         label = 'stdin';
         try {
@@ -745,7 +821,7 @@ function main() {
       process.exit(2);
     }
 
-    const v = checkContent(text, rules);
+    const v = checkContent(text, rules, opts);
     if (argv.includes('--json')) return emitJson(v, { mode: 'diff', label, sources });
     report(v, { mode: `diff(${label})`, sources });
     process.exit(v.length ? 1 : 0);
@@ -774,15 +850,16 @@ function main() {
     try {
       if (argv.includes('--staged')) {
         label = 'staged';
-        const raw = require('node:child_process').execSync('git diff --cached --name-only --diff-filter=ACMR', {
+        const raw = require('node:child_process').execFileSync('git', ['diff', '--cached', '--name-only', '--diff-filter=ACMR'], {
           encoding: 'utf8',
           maxBuffer: 64 * 1024 * 1024,
         });
         paths = raw.split('\n').map((s) => s.trim()).filter(Boolean);
       } else if (argOf('--range')) {
         label = `range ${argOf('--range')}`;
-        const raw = require('node:child_process').execSync(
-          `git diff --name-only --diff-filter=ACMR ${argOf('--range')}`,
+        const raw = require('node:child_process').execFileSync(
+          'git',
+          ['diff', '--name-only', '--diff-filter=ACMR', argOf('--range')],
           { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
         );
         paths = raw.split('\n').map((s) => s.trim()).filter(Boolean);
@@ -1191,6 +1268,8 @@ module.exports = {
   blindSleepSeconds,
   isRootPathWrite,
   checkCalls,
+  checkContent,
+  parseDiffAdditions,
   extractCalls,
   readSessionFile,
   findSessionFiles,

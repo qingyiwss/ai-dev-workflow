@@ -13,6 +13,7 @@
       "kind": "regex",
       "enabled": true,
       "scope": "diff",
+      "extensions": [".ts", ".tsx", ".mts", ".cts"],
       "pattern": ":\\s*any\\b",
       "message": "检测到显式 any，改用具体类型或 unknown。"
     },
@@ -22,6 +23,8 @@
       "kind": "regex",
       "enabled": true,
       "scope": "diff",
+      "extensions": [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"],
+      "exclude": ["standards/lib/check.cjs"],
       "pattern": "console\\.log\\(",
       "message": "检测到 console.log，提交前应移除或改用项目 logger。"
     },
@@ -31,6 +34,7 @@
       "kind": "regex",
       "enabled": true,
       "scope": "diff",
+      "extensions": [".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts", ".py"],
       "pattern": "^\\s*(debugger\\s*;|import\\s+pdb\\s*;|breakpoint\\(\\))",
       "message": "检测到调试断点语句，提交前必须移除。"
     },

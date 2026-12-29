@@ -4,6 +4,6 @@
 - L/XL：spec 未经用户确认禁止实现；产物按 `templates/` 结构落 `docs/specs/<NNN>-<slug>/`。
 - L/XL 实现前：确认项目根有 `CODING_STANDARDS.md`，没有则从 `standards/` 模板生成。
 - 每次实质性实现前后各跑一次 `drift-check` skill。
-- 提交前跑 `node standards/lib/check.cjs --diff --staged`（退出码 1 = 有违规）。
+- 提交前跑 `node standards/lib/check.cjs --diff --staged` 与 `--require-files --staged`（退出码 1 = 有违规）。
 - 实现完成做双轴评审：① 实现规范 ② spec 逐条对齐。`review.md` 缺失视为未完成。
 - 细节以 `spec-workflow` skill 与仓库内 `workflow.md` 为准。
